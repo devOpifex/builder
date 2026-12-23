@@ -897,15 +897,17 @@ static int second_pass(Arguments *args)
         continue;
       }
 
-      err = catch_error(cnst);
+      if(should_write) {
+        err = catch_error(cnst);
 
-      if(err) {
-        free(cnst);
-        return 1;
+        if(err) {
+          free(cnst);
+          return 1;
+        }
+
+        catch_warning(cnst);
+        catch_deprecated(cnst);
       }
-
-      catch_warning(cnst);
-      catch_deprecated(cnst);
 
       char *directive_check = remove_leading_spaces(cnst);
       if(strncmp(directive_check, "#> ", 3) == 0) {
