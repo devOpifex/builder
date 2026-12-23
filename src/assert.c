@@ -33,6 +33,7 @@ int valid_assert(char *line)
     i++;
   }
 
+  buffer[i] = '\0';
   int valid = evaluate_if(buffer);
   if(valid){
     return 1;
