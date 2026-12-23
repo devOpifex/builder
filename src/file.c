@@ -525,12 +525,53 @@ int resolve_imports(RFile **files, Value *cli_imports)
   return 1;
 }
 
+static char *read_file_all(const char *path)
+{
+  FILE *file = fopen(path, "r");
+  if (file == NULL) {
+    LOG_ERROR("Failed to open source: %s", path);
+    return NULL;
+  }
+
+  if (fseek(file, 0, SEEK_END) != 0) {
+    LOG_ERROR("Failed to seek source: %s", path);
+    fclose(file);
+    return NULL;
+  }
+  long size = ftell(file);
+  if (size < 0) {
+    LOG_ERROR("Failed to size source: %s", path);
+    fclose(file);
+    return NULL;
+  }
+  rewind(file);
+
+  char *content = malloc((size_t)size + 1);
+  if (content == NULL) {
+    LOG_ERROR("Failed to allocate %ld bytes for: %s", size, path);
+    fclose(file);
+    return NULL;
+  }
+
+  size_t read = fread(content, 1, (size_t)size, file);
+  if (read != (size_t)size) {
+    LOG_ERROR("Short read on source: %s", path);
+    free(content);
+    fclose(file);
+    return NULL;
+  }
+  content[size] = '\0';
+
+  fclose(file);
+  return content;
+}
+
 int collect_files(RFile **files, char *src_dir, char *dst_dir)
 {
   DIR *source;
   struct dirent *entry;
   char path[PATH_MAX];
-  
+
   source = opendir(src_dir);
   if (source == NULL) {
     LOG_ERROR("Failed to open source directory: %s", src_dir);
@@ -551,17 +592,20 @@ int collect_files(RFile **files, char *src_dir, char *dst_dir)
       char *ext = strrchr(path, '.');
       if(ext == NULL) continue;
       if(strcmp(ext, ".R") != 0 && strcmp(ext, ".r") != 0) continue;
-      char buffer[20000];
-      FILE *file = fopen(path, "r");
-      size_t bytesRead = fread(buffer, 1, sizeof(buffer), file);
-      buffer[bytesRead] = '\0';
+
+      char *content = read_file_all(path);
+      if (content == NULL) {
+        closedir(source);
+        return 0;
+      }
+
       char *dest = make_dest_path(path, dst_dir);
-      push_rfile(files, path, dest, buffer, NULL);
+      push_rfile(files, path, dest, content, NULL);
       free(dest);
-      fclose(file);
+      free(content);
     }
   }
-  
+
   closedir(source);
 
   return 1;

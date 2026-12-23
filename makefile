@@ -37,6 +37,7 @@ FILES = src/main.c \
 	src/assert.c \
 	src/buffer.c \
 	src/foreach.c \
+	src/help.c \
 	src/config.c
 
 # Development commands

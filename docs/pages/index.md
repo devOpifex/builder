@@ -16,6 +16,7 @@ See [installation](installation.html) for a custom installation.
 ## Usage
 
 See `-help` for the complete list of options.
+See `-help syntax` for a guide to the syntax, handy for coding agents.
 
 ```bash
 builder -input srcr -output R

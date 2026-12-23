@@ -10,6 +10,7 @@
 #include "define.h"
 #include "depends.h"
 #include "file.h"
+#include "help.h"
 #include "include.h"
 #include "log.h"
 #include "parser.h"
@@ -131,6 +132,14 @@ int main(int argc, char* argv[])
   }
 
   if (has_arg(argc, argv, "-help")) {
+    char* topic = get_arg_value(argc, argv, "-help");
+    if (topic != NULL && strcmp(topic, "syntax") == 0) {
+      print_syntax_help();
+      free(topic);
+      return 0;
+    }
+    free(topic);
+
     printf("builder - R package preprocessor with macro support\n\n");
     printf("Usage: builder [OPTIONS]\n\n");
 
@@ -199,6 +208,7 @@ int main(int argc, char* argv[])
     printf("Info:\n");
     printf("  -version                Show version number\n");
     printf("  -help                   Show this help message\n");
+    printf("  -help syntax            Show the syntax guide (directives, macros, ...)\n");
     printf("  -verbose                Show verbose output\n");
     printf("\n");
 
