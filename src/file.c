@@ -776,6 +776,7 @@ static int second_pass(Arguments *args)
     }
 
     TestCollector tc = {NULL, NULL, NULL, 0};
+    StringState string_state = {0};
 
     char *pos = current->content;
 
@@ -798,7 +799,7 @@ static int second_pass(Arguments *args)
         line = malloc(len + 1);
         strncpy(line, pos, len);
         line[len] = '\0';
-        line = add_sourcemap(line, line_number, current->src);
+        line = add_sourcemap(line, line_number, current->src, &string_state);
       }
 
       pos = new_line + 1;
@@ -845,6 +846,7 @@ static int second_pass(Arguments *args)
         char *expanded = replace_foreach(foreach_buf->data, line);
         free(line);
         line = expanded;
+        trimmed = remove_leading_spaces(line);
         in_foreach = 0;
       }
 
@@ -866,6 +868,7 @@ static int second_pass(Arguments *args)
         char *expanded = replace_for(for_buf->data, line);
         free(line);
         line = expanded;
+        trimmed = remove_leading_spaces(line);
         in_for = 0;
       }
 

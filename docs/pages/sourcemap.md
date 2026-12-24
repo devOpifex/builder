@@ -59,4 +59,5 @@ Notice how:
 The following lines do not receive sourcemap comments:
 
 - Empty or whitespace-only lines
-- Lines containing `#` (comments)
+- Lines with a comment. A `#` inside a string does not count
+- Lines that end inside a multi-line string, where a comment would become part of its value

@@ -19,11 +19,12 @@ int has_config()
 
 static char *get_profile(char *line)
 {
-  char *bracket = strchr(line, '[');
-  if (bracket == NULL) return NULL;
+  // only [profile: name], not a value that happens to hold a bracket
+  char *trimmed = remove_leading_spaces(line);
+  if (trimmed[0] != '[') return NULL;
 
-  char *colon = strchr(line, ':');
-  if (bracket == NULL) return NULL;
+  char *colon = strchr(trimmed, ':');
+  if (colon == NULL) return NULL;
 
   char *value = colon + 1;
   while (*value == ' ') value++;
@@ -32,6 +33,7 @@ static char *get_profile(char *line)
   while(len > 0 && value[len - 1] != ']') {
     len--;
   }
+  if (len == 0) return NULL;
 
   // remove trailing ]
   len--;
@@ -139,8 +141,10 @@ BuildContext *get_config(Registry **registry, char *profile)
   ctx->sourcemap = 0;
   ctx->must_clean = 1;
   ctx->watch = 0;
+  ctx->strip = 0;
 
-  int profile_found = 0;
+  // settings above the first [profile] are shared by all profiles
+  int in_other_profile = 0;
 
   char line[MAX_LINE];
   while (fgets(line, MAX_LINE, fp) != NULL) {
@@ -148,28 +152,24 @@ BuildContext *get_config(Registry **registry, char *profile)
     if (line[0] == '\n') continue;
 
     char *p = get_profile(line);
-    if(p != NULL && !profile_found) {
+    if(p != NULL) {
       // we have profiles in the config
       // but no profile was specified to cli
       if(profile == NULL) {
         LOG_ERROR("No profile specified");
         return NULL;
       }
-      // we found a found a [profile]
-      // but we already had a match
-      // we're done
-      if(profile_found) {
-        return ctx;
-      }
 
-      profile_found = strcmp(p, profile) == 0;
+      in_other_profile = strcmp(p, profile) != 0;
 
-      if(profile_found) {
+      if(!in_other_profile) {
         LOG_INFO("Using profile [%s]", p);
       }
       free(p);
       continue;
     }
+
+    if(in_other_profile) continue;
 
     if (strstr(line, "input:") != NULL) {
       ctx->input = get_value(line);

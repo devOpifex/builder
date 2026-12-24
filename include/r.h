@@ -7,6 +7,7 @@
 
 const char *eval_string(char *expr);
 SEXP evaluate(char *expr);
+SEXP get_var_in_frame(SEXP env, const char *name);
 int evaluate_if(char *expr);
 void set_R_home();
 void set_R_share();

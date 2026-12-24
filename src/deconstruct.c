@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "buffer.h"
 #include "deconstruct.h"
 #include "file.h"
 
@@ -56,75 +57,62 @@ char *deconstruct_replace(char *line)
   }
 
   char *trimmed = remove_leading_spaces(line);
-  if(trimmed[0] != '.') {
+  if(strncmp(trimmed, ".[", 2) != 0) {
+    return line;
+  }
+
+  // names between .[ and the first ]
+  char *names = trimmed + 2;
+  char *close = strchr(names, ']');
+  if(close == NULL) {
+    return line;
+  }
+
+  // it is only destructuring if an assignment follows
+  char *arrow = remove_leading_spaces(close + 1);
+  if(strncmp(arrow, "<-", 2) != 0) {
     return line;
   }
 
   Var *vars = NULL;
+  char *name = malloc(close - names + 1);
+  int name_len = 0;
+  for(char *p = names; p <= close; p++) {
+    if(*p == ' ' || *p == '\t') continue;
 
-  int deconstruct = 0;
-  char buffer[256];
-  int buffer_len = 0;
-  for(int i = 0; i < strlen(line); i++)
-  {
-    if(strlen(line) > i + 1 && line[i] == '.' && line[i+1] == '['){
-      deconstruct = 1;
-      i++;
+    if(*p == ',' || p == close) {
+      name[name_len] = '\0';
+      name_len = 0;
+      push_var(&vars, name);
       continue;
     }
 
-    if(line[i] == ' ') continue;
-
-    if(!deconstruct) continue;
-
-    if(deconstruct && line[i] != ',' && line[i] != ']') {
-      buffer[buffer_len] = line[i];
-      buffer_len++;
-    }
-
-    if(deconstruct && (line[i] == ']' || line[i] == ',')) {
-      buffer[buffer_len] = '\0';
-      buffer_len = 0;
-      push_var(&vars, buffer);
-      continue;
-    }
-
-    if(deconstruct && line[i] == ']') {
-      deconstruct = 0;
-      break;
-    }
+    name[name_len++] = *p;
   }
-
-  if(vars == NULL) {
-    return line;
-  }
-
-  char *subbed = strstr(line, " <-");
-  if(subbed[strlen(subbed) - 1] == '\n') { 
-    subbed[strlen(subbed) - 1] = '\0';
-  }
-  char new[1024];
-  char str[32];
+  free(name);
 
   // First: assign RHS to temp variable (evaluated once)
-  strcpy(new, ".destructure_tmp_");
-  strcat(new, subbed);
+  Buffer *buf = buffer_init();
+  buffer_append(buf, ".destructure_tmp_ ");
+  size_t len = strlen(arrow);
+  if(len > 0 && arrow[len - 1] == '\n') {
+    arrow[len - 1] = '\0';
+  }
+  buffer_append(buf, arrow);
 
   // Then: extract each element from the temp variable
   int i = 1;
-  Var *current = vars;
-  while(current != NULL) {
-    strcat(new, "\n");
-    strcat(new, current->value);
-    strcat(new, " <- .destructure_tmp_[[");
-    sprintf(str, "%d", i);
-    strcat(new, str);
-    strcat(new, "]]");
-    current = current->next;
+  for(Var *current = vars; current != NULL; current = current->next) {
+    char str[48];
+    snprintf(str, sizeof(str), " <- .destructure_tmp_[[%d]]", i);
+    buffer_append(buf, "\n");
+    buffer_append(buf, current->value);
+    buffer_append(buf, str);
     i++;
   }
 
-  char *result = strdup(new);
+  char *result = strdup(buf->data);
+  buffer_free(buf);
   free_var(vars);
   return result;
 }

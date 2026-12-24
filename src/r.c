@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <Rinternals.h>
+#include <Rversion.h>
 #include <R_ext/Parse.h>
 
 #include "log.h"
@@ -82,6 +83,24 @@ SEXP evaluate(char *expr)
   UNPROTECT(3);
 
   return result;
+}
+
+// Look up `name` in `env` only (no parents), R_NilValue if it does not exist.
+// findVarInFrame is not part of R's API and is no longer declared as of R 4.6.
+SEXP get_var_in_frame(SEXP env, const char *name)
+{
+#if R_VERSION >= R_Version(4, 5, 0)
+  return R_getVarEx(install(name), env, FALSE, R_NilValue);
+#else
+  SEXP value = findVarInFrame(env, install(name));
+  if(value == R_UnboundValue) return R_NilValue;
+  if(TYPEOF(value) == PROMSXP) {
+    PROTECT(value);
+    value = eval(value, env);
+    UNPROTECT(1);
+  }
+  return value;
+#endif
 }
 
 int evaluate_if(char *expr)

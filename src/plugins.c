@@ -65,12 +65,21 @@ Plugins* plugins_init(Value* plugins, char* input, char* output)
     }
 
     SEXP ns = PROTECT(R_FindNamespace(mkString(pkg)));
-    SEXP func = PROTECT(findVarInFrame(ns, install(fn)));
+    SEXP func = PROTECT(get_var_in_frame(ns, fn));
 
     free(copy);
 
     if (ns == R_NilValue) {
       LOG_ERROR("Failed to initialize plugin %s, it is not installed", current->name);
+      UNPROTECT(2);
+      head = push_plugins(head, current->name, 0, R_NilValue);
+      current = current->next;
+      continue;
+    }
+
+    if (!isFunction(func)) {
+      LOG_ERROR("Failed to initialize plugin %s, function not found", current->name);
+      UNPROTECT(2);
       head = push_plugins(head, current->name, 0, R_NilValue);
       current = current->next;
       continue;
@@ -78,9 +87,9 @@ Plugins* plugins_init(Value* plugins, char* input, char* output)
 
     SEXP fn_call = PROTECT(lang1(func));
     SEXP result = PROTECT(eval(fn_call, R_GlobalEnv));
-    UNPROTECT(2);
 
     defineVar(install(current->name), result, R_GlobalEnv);
+    UNPROTECT(4);
 
     if (result == NULL) {
       LOG_ERROR("Failed to initialize plugin: %s", current->name);
@@ -89,7 +98,8 @@ Plugins* plugins_init(Value* plugins, char* input, char* output)
       continue;
     }
 
-    SEXP obj = PROTECT(findVar(install(current->name), R_GlobalEnv));
+    // bound in R_GlobalEnv above, so it is protected from the GC
+    SEXP obj = result;
 
     // check that method exists
     char* caller = malloc(strlen("setup") + strlen(current->name) + 4);
