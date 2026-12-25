@@ -93,4 +93,4 @@ debug: build-debug
 	valgrind --leak-check=full $(CMD_DEBUG)
 
 site:
-	./docs/build.sh
+	publico -clean -in docs/pages -out docs/site

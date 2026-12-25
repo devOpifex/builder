@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugins · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="plugins">Plugins</h1>
+<p>Builder supports plugins to extend processing.
+Plugins are R packages that export a function returning a list of lifecycle methods.</p>
+<p>Note, you can always make use tof the <code>builder.ini</code> file for configuration if needed.</p>
+<hr>
+<h2 id="using-plugins">Using Plugins</h2>
+<h3 id="via-cli">Via CLI</h3>
+<p>Specify plugins with the <code>-plugin</code> flag:</p>
+<pre class="chroma"><code class="language-bash">builder -plugin package::function
+</code></pre>
+<h3 id="via-config-file">Via Config File</h3>
+<p>Add plugins to your <code>builder.ini</code>:</p>
+<pre class="chroma"><code class="language-ini"><span class="na">plugin: package::function</span>
+</code></pre>
+<h3 id="multiple-plugins">Multiple Plugins</h3>
+<p>You can use multiple plugins. They are called in order.</p>
+<p><strong>CLI:</strong></p>
+<pre class="chroma"><code class="language-bash">builder -plugin pkg1::fn1 pkg2::fn2
+</code></pre>
+<p><strong>Config (space-separated):</strong></p>
+<pre class="chroma"><code class="language-ini"><span class="na">plugin: pkg1::fn1 pkg2::fn2</span>
+</code></pre>
+<hr>
+<h2 id="developing-plugins">Developing Plugins</h2>
+<h3 id="overview">Overview</h3>
+<p>A plugin is an R function that returns a list of lifecycle methods. Each method is called at a specific point during the build process.</p>
+<p>See <a href="https://github.com/devOpifex/builder.air">builder.air</a>, and
+<a href="https://github.com/devOpifex/fassplyr">fassplyr</a>
+for real-world examples.</p>
+<h3 id="lifecycle-methods">Lifecycle Methods</h3>
+<h4 id="setupinput-output">setup(input, output)</h4>
+<p>Called during initialization with the input and output directory paths. Use this to store configuration or perform one-time setup.</p>
+<h4 id="preprocessstr-file">preprocess(str, file)</h4>
+<p>Called on each file&#39;s content <strong>before</strong> Builder processes it. Receives the file content as a string and should return the modified content.</p>
+<h4 id="postprocessstr-file">postprocess(str, file)</h4>
+<p>Called on each file&#39;s content <strong>after</strong> Builder processes it. Receives the file content as a string and should return the modified content.</p>
+<h4 id="includetype-path-object-file">include(type, path, object, file)</h4>
+<p>Called for each <code>#&gt; include</code> directive with parsed components:</p>
+<ul>
+<li><code>type</code> - The file type (e.g., <code>&#34;csv&#34;</code>, <code>&#34;json&#34;</code>)</li>
+<li><code>path</code> - The file path to include</li>
+<li><code>object</code> - The variable name for the result</li>
+<li><code>file</code> - The source file being processed</li>
+</ul>
+<p>Return <code>NULL</code> to use default processing, or return a replacement line.</p>
+<h4 id="end">end()</h4>
+<p>Called when Builder finishes processing all files. Use this for cleanup or final operations.</p>
+<h3 id="examples">Examples</h3>
+<p>A simple minifier plugin that removes empty lines and joins with semicolons
+(<em>It&#39;s doing it wrong, don&#39;t actually use this!</em>):</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&#39; @export</span>
+<span class="n">plugin</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+ <span class="nf">list</span><span class="p">(</span>
+   <span class="n">setup</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">input</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="c1"># Store paths or initialize state</span>
+   <span class="p">},</span>
+   <span class="n">preprocess</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">str</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="c1"># Modify content before processing</span>
+     <span class="n">lines</span> <span class="o">&lt;-</span> <span class="nf">strsplit</span><span class="p">(</span><span class="n">str</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">)</span><span class="n">[[1]]</span>
+     <span class="n">lines</span> <span class="o">&lt;-</span> <span class="n">lines</span><span class="nf">[nzchar</span><span class="p">(</span><span class="nf">trimws</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span><span class="n">]</span>
+     <span class="nf">paste</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">collapse</span> <span class="o">=</span> <span class="s">&#34;;&#34;</span><span class="p">)</span>
+   <span class="p">},</span>
+   <span class="n">postprocess</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">str</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="c1"># Modify content after processing</span>
+     <span class="n">str</span>
+   <span class="p">},</span>
+    <span class="n">include</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">type</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">object</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="c1"># Handle #&gt; include directives</span>
+      <span class="c1"># Return NULL to use default processing</span>
+      <span class="kc">NULL</span>
+    <span class="p">},</span>
+   <span class="n">end</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="c1"># Cleanup or final operations</span>
+   <span class="p">}</span>
+ <span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<p>A plugin that uses <a href="https://readr.tidyverse.org/">readr</a> to read CSV files
+(and overrides the default <code>csv</code> type which uses the built-in <code>read.csv</code>):</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&#39; @export</span>
+<span class="n">plugin</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="n">enabled</span> <span class="o">&lt;-</span> <span class="kc">FALSE</span>
+ <span class="nf">list</span><span class="p">(</span>
+   <span class="n">setup</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">input</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="n">enabled</span> <span class="o">&lt;&lt;-</span> <span class="nf">requireNamespace</span><span class="p">(</span><span class="s">&#34;readr&#34;</span><span class="p">,</span> <span class="n">quietly</span> <span class="o">=</span> <span class="kc">TRUE</span><span class="p">)</span>
+     <span class="nf">warning</span><span class="p">(</span><span class="s">&#34;readr not installed, fallback on default `csv` support&#34;</span><span class="p">)</span>
+   <span class="p">},</span>
+   <span class="n">include</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">type</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">object</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+     <span class="kr">if</span><span class="p">(</span><span class="o">!</span><span class="n">enabled</span><span class="p">)</span> <span class="kr">return</span><span class="p">(</span><span class="kc">NULL</span><span class="p">)</span>
+     <span class="kr">if</span><span class="p">(</span><span class="n">type</span> <span class="o">!=</span> <span class="s">&#34;csv&#34;</span><span class="p">)</span> <span class="kr">return</span><span class="p">(</span><span class="kc">NULL</span><span class="p">)</span>
+     <span class="n">readr</span><span class="o">::</span><span class="nf">read_csv</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+   <span class="p">},</span>
+   <span class="n">end</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+   <span class="p">}</span>
+ <span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<p>A formatter plugin that uses <a href="https://github.com/posit-dev/air">air</a> to format the files:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&#39; @export</span>
+<span class="n">plugin</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="n">out_dir</span> <span class="o">&lt;-</span> <span class="kc">NULL</span>
+  <span class="nf">list</span><span class="p">(</span>
+    <span class="n">setup</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">input</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="n">out_dir</span> <span class="o">&lt;&lt;-</span> <span class="n">output</span>
+    <span class="p">},</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="kr">if</span> <span class="p">(</span><span class="nf">is.null</span><span class="p">(</span><span class="n">out_dir</span><span class="p">))</span> <span class="p">{</span>
+        <span class="kr">return</span><span class="p">()</span>
+      <span class="p">}</span>
+
+      <span class="nf">system2</span><span class="p">(</span><span class="s">&#34;air&#34;</span><span class="p">,</span> <span class="nf">c</span><span class="p">(</span><span class="s">&#34;format&#34;</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">))</span>
+    <span class="p">},</span>
+    <span class="n">include</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">type</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">object</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{}</span>
+  <span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<h3 id="tips">Tips</h3>
+<ul>
+<li>Use <code>...</code> in function signatures for forward compatibility</li>
+<li>Methods that don&#39;t modify content can return <code>NULL</code></li>
+<li>If your plugin requires configuration, read from a config file in <code>setup()</code></li>
+<li>Plugins are called in the order they are specified</li>
+</ul>
+<h3 id="using-r6-classes">Using R6 Classes</h3>
+<p>For plugins with complex state or when you want inheritance, you can use R6 classes:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&#39; @export</span>
+<span class="n">Plugin</span> <span class="o">&lt;-</span> <span class="n">R6</span><span class="o">::</span><span class="nf">R6Class</span><span class="p">(</span><span class="s">&#34;Plugin&#34;</span><span class="p">,</span>
+  <span class="n">private</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span>
+    <span class="n">out_dir</span> <span class="o">=</span> <span class="kc">NULL</span><span class="p">,</span>
+    <span class="n">file_count</span> <span class="o">=</span> <span class="m">0</span>
+  <span class="p">),</span>
+  <span class="n">public</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span>
+    <span class="n">setup</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">input</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="n">private</span><span class="o">$</span><span class="n">out_dir</span> <span class="o">&lt;-</span> <span class="n">output</span>
+    <span class="p">},</span>
+    <span class="n">preprocess</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">str</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="n">str</span>
+    <span class="p">},</span>
+    <span class="n">postprocess</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">str</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="n">private</span><span class="o">$</span><span class="n">file_count</span> <span class="o">&lt;-</span> <span class="n">private</span><span class="o">$</span><span class="n">file_count</span> <span class="o">+</span> <span class="m">1</span>
+      <span class="n">str</span>
+    <span class="p">},</span>
+    <span class="n">include</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">type</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">object</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="kc">NULL</span>
+    <span class="p">},</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+      <span class="nf">message</span><span class="p">(</span><span class="nf">sprintf</span><span class="p">(</span><span class="s">&#34;Processed %d files&#34;</span><span class="p">,</span> <span class="n">private</span><span class="o">$</span><span class="n">file_count</span><span class="p">))</span>
+    <span class="p">}</span>
+  <span class="p">)</span>
+<span class="p">)</span>
+
+<span class="c1">#&#39; @export</span>
+<span class="n">plugin</span> <span class="o">&lt;-</span> <span class="nf">\</span><span class="p">()</span> <span class="n">Plugin</span><span class="o">$</span><span class="nf">new</span><span class="p">()</span>
+</code></pre>
+<p>This approach offers:</p>
+<ul>
+<li><strong>Encapsulated state</strong> - Private fields instead of <code>&lt;&lt;-</code> assignments</li>
+<li><strong>Inheritance</strong> - Create plugin families with shared behavior</li>
+<li><strong>Testability</strong> - Instantiate and test methods directly</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

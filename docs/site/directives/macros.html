@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Macros · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../directives/index.html">Directives</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../directives/macros.html">Macros</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/include.html">Include</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/headers.html">Header Files (.rh)</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/import.html">Import</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="macros">Macros</h1>
+<p>Macros are function-like preprocessor directives that allow you to define reusable code templates with parameters. Unlike simple <code>#&gt; define</code> replacements, macros can accept arguments and expand into multiple lines of code.</p>
+<h2 id="advantages">Advantages</h2>
+<ul>
+<li><strong>Easy metaprogramming:</strong> Write code that generates code, enabling powerful abstractions and code generation patterns.</li>
+<li><strong>Zero overhead:</strong> Macros have no runtime performance cost since they&#39;re expanded at compile time.</li>
+<li><strong>Compile time expansion:</strong> All macro processing happens during preprocessing, before your code executes.</li>
+</ul>
+<h2 id="basic-syntax">Basic Syntax</h2>
+<p>Macros are defined using <code>#&gt; macro</code> on its own line, followed by a function definition. The macro ends with <code>#&gt; endmacro</code>.</p>
+<p><strong>Syntax:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro</span>
+<span class="n">MACRO_NAME</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">arg1</span><span class="p">,</span> <span class="n">arg2</span><span class="p">,</span> <span class="kc">...</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">body</span> <span class="n">using</span> <span class="n">.arg1</span><span class="p">,</span> <span class="n">.arg2</span><span class="p">,</span> <span class="n">etc.</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+</code></pre>
+<h2 id="global-vs-local-macros">Global vs Local Macros</h2>
+<p>By default, macros are <strong>global</strong> - expanded code is inserted directly. Use <code>#&gt; macro local</code> to wrap expansion in <code>local({...})</code>, preventing side effects on the calling environment.</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro</span>
+<span class="n">SETUP_ENV</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">.name_env</span> <span class="o">&lt;-</span> <span class="nf">new.env</span><span class="p">()</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+
+<span class="nf">SETUP_ENV</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>  <span class="c1"># Expands to: app_env &lt;- new.env()</span>
+</code></pre>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro local</span>
+<span class="n">LOG_INFO</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="s">&#34;[INFO] &#34;</span><span class="p">,</span> <span class="n">.msg</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">,</span> <span class="n">sep</span> <span class="o">=</span> <span class="s">&#34;&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+
+<span class="nf">LOG_INFO</span><span class="p">(</span><span class="s">&#34;Started&#34;</span><span class="p">)</span>  <span class="c1"># Expands to: local({ cat(&#34;[INFO] &#34;, &#34;Started&#34;, &#34;\n&#34;, sep = &#34;&#34;) })</span>
+</code></pre>
+<ul>
+<li><code>#&gt; macro</code> (global): Need to create/modify variables in calling scope</li>
+<li><code>#&gt; macro local</code>: Self-contained operations, no side effects</li>
+</ul>
+<h2 id="argument-syntax">Argument Syntax</h2>
+<p>Macro arguments use explicit markers for replacement:</p>
+<p>With <code>name</code> bound to <code>count</code>:</p>
+<ul>
+<li><code>name</code>: not replaced (literal). <code>name</code> stays <code>name</code></li>
+<li><code>.name</code>: value replacement. <code>.name</code> becomes <code>count</code></li>
+<li><code>..name</code>: stringification. <code>..name</code> becomes <code>&#34;count&#34;</code></li>
+</ul>
+<p><strong>Note:</strong> Macro argument names cannot start with <code>.</code>.</p>
+<h3 id="example">Example</h3>
+<p>This macro demonstrates value replacement (<code>.var</code>), stringification (<code>..var</code>), and token pasting (<code>.name</code> within identifiers):</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro</span>
+<span class="n">ACCESSOR</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">get_.name</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+    <span class="nf">cat</span><span class="p">(</span><span class="s">&#34;Accessing:&#34;</span><span class="p">,</span> <span class="n">..name</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">)</span>
+    <span class="n">private</span><span class="o">$</span><span class="n">.name</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+
+<span class="nf">ACCESSOR</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+</code></pre>
+<p><strong>Expands to:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">get_count</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="s">&#34;Accessing:&#34;</span><span class="p">,</span> <span class="s">&#34;count&#34;</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">)</span>
+  <span class="n">private</span><span class="o">$</span><span class="n">count</span>
+<span class="p">}</span>
+</code></pre>
+<h2 id="namespaced-macros">Namespaced Macros</h2>
+<p>When importing macros from a package using <code>#&gt; import pkg::file.rh</code>, macros are prefixed with the package namespace to avoid naming conflicts.</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import logger::macros.rh</span>
+</code></pre>
+<p>If <code>macros.rh</code> (in the <code>logger</code> package&#39;s <code>inst/</code> directory) defines:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro</span>
+<span class="n">LOG</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="s">&#34;[LOG] &#34;</span><span class="p">,</span> <span class="n">.msg</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">,</span> <span class="n">sep</span> <span class="o">=</span> <span class="s">&#34;&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+</code></pre>
+<p>You call it with the namespace prefix:</p>
+<pre class="chroma"><code class="language-r"><span class="n">logger</span><span class="o">::</span><span class="nf">LOG</span><span class="p">(</span><span class="s">&#34;Application started&#34;</span><span class="p">)</span>
+</code></pre>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preflight · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="preflight">Preflight</h1>
+<p>Preflight blocks allow you to run R code <strong>before</strong> the main preprocessing phase. This is useful for validation checks, environment verification, or early-exit conditions that should halt the build if requirements aren&#39;t met.</p>
+<h2 id="how-it-works">How It Works</h2>
+<p>When Builder encounters a <code>#&gt; preflight</code> block during processing, it:</p>
+<ul>
+<li>Extracts all R code between <code>#&gt; preflight</code> and the end marker</li>
+<li>Immediately evaluates the R code</li>
+<li>If the code fails (throws an error), the build stops</li>
+<li>If successful, preprocessing continues normally</li>
+</ul>
+<p>The preflight code is executed as-is and is <strong>not</strong> subject to preprocessor directives or macro expansion.</p>
+<h2 id="syntax">Syntax</h2>
+<p>Preflight blocks are defined using <code>#&gt; preflight</code> and closed with either <code>#&gt; endpreflight</code> or the shorthand <code>#&gt; endflight</code>:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; preflight</span>
+<span class="c1"># Your R validation code here</span>
+<span class="kr">if</span><span class="p">(</span><span class="o">!</span><span class="n">condition</span><span class="p">)</span> <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;Requirement not met&#34;</span><span class="p">)</span>
+<span class="c1">#&gt; endflight</span>
+</code></pre>
+<h2 id="example-version-check">Example: Version Check</h2>
+<p>A common use case is verifying the R version meets minimum requirements:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; preflight</span>
+<span class="n">rver</span> <span class="o">&lt;-</span> <span class="n">version</span><span class="o">$</span><span class="n">major</span> <span class="o">|&gt;</span>
+  <span class="nf">as.integer</span><span class="p">()</span>
+
+<span class="kr">if</span><span class="p">(</span><span class="n">rver</span> <span class="o">&lt;</span> <span class="m">4</span><span class="p">)</span>
+  <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;We need R version 4.x.x at least&#34;</span><span class="p">)</span>
+<span class="c1">#&gt; endflight</span>
+
+<span class="c1"># Rest of your code continues here...</span>
+<span class="n">foo</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="kr">return</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<p>If the R version is less than 4, the build will halt immediately with the error message. Otherwise, preprocessing continues normally.</p>
+<h2 id="example-environment-check">Example: Environment Check</h2>
+<p>Validate environment variables or system requirements:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; preflight</span>
+<span class="n">api_key</span> <span class="o">&lt;-</span> <span class="nf">Sys.getenv</span><span class="p">(</span><span class="s">&#34;API_KEY&#34;</span><span class="p">)</span>
+<span class="kr">if</span><span class="p">(</span><span class="nf">nchar</span><span class="p">(</span><span class="n">api_key</span><span class="p">)</span> <span class="o">==</span> <span class="m">0</span><span class="p">)</span>
+  <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;API_KEY environment variable must be set&#34;</span><span class="p">)</span>
+
+<span class="kr">if</span><span class="p">(</span><span class="n">.Platform</span><span class="o">$</span><span class="n">OS.type</span> <span class="o">!=</span> <span class="s">&#34;unix&#34;</span><span class="p">)</span>
+  <span class="nf">warning</span><span class="p">(</span><span class="s">&#34;This package is optimized for Unix systems&#34;</span><span class="p">)</span>
+<span class="c1">#&gt; endflight</span>
+</code></pre>
+<h2 id="end-markers">End Markers</h2>
+<p>Two end markers are supported:</p>
+<ul>
+<li><code>#&gt; endpreflight</code> - The formal closing tag</li>
+<li><code>#&gt; endflight</code> - A convenient shorthand</li>
+</ul>
+<p>Both are functionally equivalent.</p>
+<h2 id="behavior-on-failure">Behavior on Failure</h2>
+<p>When preflight code fails:</p>
+<ul>
+<li>The error message is displayed</li>
+<li>Builder exits with a non-zero status code</li>
+<li>No output files are generated</li>
+</ul>
+<p>This makes preflight checks ideal for CI/CD pipelines where you want builds to fail fast if requirements aren&#39;t met.</p>
+<h2 id="placement">Placement</h2>
+<p>Preflight blocks can appear anywhere in your source file, but are typically placed at the top before any other code. The block is processed when encountered during the sequential file reading.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Preflight code is not preprocessed (no macros, no <code>#&gt; define</code> substitution)</li>
+<li>The code block must be valid R syntax on its own</li>
+<li>Output from preflight code is not captured in any output files</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

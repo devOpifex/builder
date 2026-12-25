@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S7 Type Checks · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../advanced/index.html">Advanced</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/deadcode.html">Dead Code Analysis</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../advanced/s7.html">S7 Type Checks</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/sourcemap.html">Source Map</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/bundle.html">Bundle</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/watch.html">Watch Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/syntax-highlighting.html">Syntax Highlighting</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/ci.html">CI</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="s7-type-checks">S7 Type Checks</h1>
+<p>Builder can statically validate code written against the <a href="https://github.com/RConsortium/S7">S7</a> object system with the <code>-S7</code> flag. S7 is R&#39;s struct-style OO system: classes have declared properties with declared types, and Builder uses that declared shape to catch mistakes before the code ever runs.</p>
+<p>⚠️ Warning: this feature is vibe-coded to some extent and static analysis of R code is
+notoriously difficult given the capabilities of the language, these are the reasons this
+feature is not enabled by default. False positives may be reported.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -S7
+</code></pre>
+<p>Or in <code>builder.ini</code>:</p>
+<pre class="chroma"><code class="language-ini"><span class="k">[profile: dev]</span>
+<span class="na">S7: true</span>
+</code></pre>
+<h2 id="what-it-catches">What it catches</h2>
+<p>Builder walks the AST of every transpiled R file in two passes:</p>
+<ol>
+<li><strong>Pass 1</strong>: collects S7 class definitions — both bare (<code>new_class(...)</code>) and namespaced (<code>S7::new_class(...)</code>) — and records each class&#39;s declared property names and type constructors (<code>class_character</code>, <code>class_numeric</code>, <code>class_integer</code>, <code>class_logical</code>, <code>class_function</code>, <code>class_list</code>, …).</li>
+<li><strong>Pass 2</strong>: walks every expression. When it sees a constructor call, an <code>@</code> access, or an <code>@&lt;-</code> assignment it cross-checks against the class table.</li>
+</ol>
+<p>Three categories of mistake are reported:</p>
+<ul>
+<li><strong>Unknown property in a constructor call</strong> — <code>Cls(foo = 1)</code> when <code>foo</code> isn&#39;t declared on <code>Cls</code>.</li>
+<li><strong>Unknown property via <code>@</code></strong> — <code>instance@foo</code> (or <code>instance@foo &lt;- ...</code>) when <code>foo</code> isn&#39;t a property of the class bound to <code>instance</code>.</li>
+<li><strong>Type mismatch on a literal</strong> — for both constructor args and <code>@&lt;-</code> assignments, where the literal value clearly disagrees with the declared property type. Only unambiguous literal mismatches are reported; values that come from a variable, a function call, or any expression Builder cannot resolve are skipped silently.</li>
+</ul>
+<h2 id="example">Example</h2>
+<p><strong>Input:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="c1"># srcr/S7.R</span>
+<span class="n">Dog</span> <span class="o">&lt;-</span> <span class="n">S7</span><span class="o">::</span><span class="nf">new_class</span><span class="p">(</span><span class="s">&#34;Dog&#34;</span><span class="p">,</span> <span class="n">properties</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span>
+  <span class="n">name</span> <span class="o">=</span> <span class="n">S7</span><span class="o">::</span><span class="nf">class_character</span><span class="p">(),</span>
+  <span class="n">age</span> <span class="o">=</span> <span class="n">S7</span><span class="o">::</span><span class="nf">class_numeric</span><span class="p">(),</span>
+  <span class="n">good_boy</span> <span class="o">=</span> <span class="n">S7</span><span class="o">::</span><span class="nf">class_logical</span><span class="p">()</span>
+<span class="p">))</span>
+
+<span class="n">rex</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s">&#34;Rex&#34;</span><span class="p">,</span> <span class="n">age</span> <span class="o">=</span> <span class="m">4</span><span class="p">,</span> <span class="n">good_boy</span> <span class="o">=</span> <span class="kc">TRUE</span><span class="p">)</span>
+
+<span class="c1"># error: property &#39;nme&#39; does not exist</span>
+<span class="n">fido</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">nme</span> <span class="o">=</span> <span class="s">&#34;Fido&#34;</span><span class="p">)</span>
+
+<span class="c1"># error: &#39;name&#39; expects character, got integer literal</span>
+<span class="n">buddy</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="m">1L</span><span class="p">)</span>
+
+<span class="c1"># error: &#39;good_boy&#39; expects logical, got character</span>
+<span class="n">spot</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">good_boy</span> <span class="o">=</span> <span class="s">&#34;yes&#34;</span><span class="p">)</span>
+
+<span class="c1"># ok</span>
+<span class="n">greeting</span> <span class="o">&lt;-</span> <span class="n">rex</span><span class="o">@</span><span class="n">name</span>
+
+<span class="c1"># error: &#39;colour&#39; not declared on Dog</span>
+<span class="n">colour</span> <span class="o">&lt;-</span> <span class="n">rex</span><span class="o">@</span><span class="n">colour</span>
+
+<span class="c1"># error: assigning numeric to logical property</span>
+<span class="n">rex</span><span class="o">@</span><span class="n">good_boy</span> <span class="o">&lt;-</span> <span class="m">3</span>
+</code></pre>
+<p><strong>Command:</strong></p>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -S7
+</code></pre>
+<p><strong>Output:</strong></p>
+<pre><code>[INFO] Running S7 type checks...
+[WARNING] Unknown S7 property &#39;nme&#39; for class &#39;Dog&#39; - R/S7.R:3
+[WARNING] S7 property &#39;name&#39; of class &#39;Dog&#39; expects class_character but got integer - R/S7.R:4
+[WARNING] S7 property &#39;good_boy&#39; of class &#39;Dog&#39; expects class_logical but got character - R/S7.R:5
+[WARNING] Unknown S7 property &#39;colour&#39; for class &#39;Dog&#39; - R/S7.R:7
+[WARNING] S7 property &#39;good_boy&#39; of class &#39;Dog&#39; expects class_logical but got numeric - R/S7.R:8
+</code></pre>
+<p>The valid uses (<code>rex &lt;- Dog(...)</code>, <code>greeting &lt;- rex@name</code>) emit nothing.</p>
+<h2 id="cross-file-detection">Cross-File Detection</h2>
+<p>Class definitions and instance bindings are tracked across all files in a single run, so a class declared in <code>srcr/classes.R</code> and used from <code>srcr/main.R</code> is checked end-to-end:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># srcr/classes.R</span>
+<span class="n">Dog</span> <span class="o">&lt;-</span> <span class="n">S7</span><span class="o">::</span><span class="nf">new_class</span><span class="p">(</span><span class="s">&#34;Dog&#34;</span><span class="p">,</span> <span class="n">properties</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="n">S7</span><span class="o">::</span><span class="nf">class_character</span><span class="p">()))</span>
+</code></pre>
+<pre class="chroma"><code class="language-r"><span class="c1"># srcr/main.R</span>
+<span class="n">rex</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s">&#34;Rex&#34;</span><span class="p">)</span>    <span class="c1"># ok — Builder resolves Dog from classes.R</span>
+<span class="n">hmm</span> <span class="o">&lt;-</span> <span class="nf">Dog</span><span class="p">(</span><span class="n">nme</span> <span class="o">=</span> <span class="s">&#34;Rex&#34;</span><span class="p">)</span>     <span class="c1"># flagged — unknown property</span>
+</code></pre>
+<h2 id="type-constructor-mapping">Type Constructor Mapping</h2>
+<p>Literal values are matched against declared property types as follows:</p>
+<ul>
+<li><code>class_character</code>: accepts <code>&#34;...&#34;</code> (STRSXP); rejects logical, numeric, integer</li>
+<li><code>class_numeric</code>, <code>class_double</code>: accepts <code>1</code>, <code>1L</code>, <code>1.5</code>; rejects character, logical</li>
+<li><code>class_integer</code>: accepts <code>1L</code> (INTSXP); rejects character, logical</li>
+<li><code>class_logical</code>: accepts <code>TRUE</code>, <code>FALSE</code>, <code>NA</code>; rejects character, numeric, integer</li>
+<li><code>class_function</code>: accepts <code>function(...) ...</code>; rejects character, numeric, integer, logical</li>
+<li><code>class_list</code>: accepts <code>list(...)</code>; rejects character, numeric, integer, logical</li>
+</ul>
+<p>Bare numeric literals like <code>1</code> parse as <code>REALSXP</code>, so they are accepted for <code>class_numeric</code>/<code>class_double</code> but <strong>not</strong> flagged against <code>class_integer</code> (since they may be intended as integers — only clearly wrong types are reported).</p>
+<p>Anything else — a variable, a function call, <code>NULL</code>, a <code>c(...)</code> expression — is unknowable from the AST alone and is skipped without a warning.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li><strong>Cross-file flow</strong>: only <code>instance &lt;- Cls(...)</code> bindings are tracked. If <code>instance</code> comes from a function call, an <code>if</code>/<code>else</code> branch, or any expression that doesn&#39;t directly call a known class constructor, <code>@</code> checks against it are skipped.</li>
+<li><strong><code>method()</code> registration</strong>: <code>method(generic, Class) &lt;- function(...) ...</code> is not yet validated.</li>
+<li><strong>Accessor functions</strong>: <code>prop()</code>, <code>props()</code>, <code>prop&lt;-</code> are not checked.</li>
+<li><strong>Validators</strong>: validator functions are not analysed.</li>
+<li><strong>Line numbers</strong>: warnings report top-level expression indices in the transpiled output (same convention as <a href="../advanced/deadcode.html"><code>-deadcode</code></a>) since the post-strip output&#39;s lines no longer match the original source.</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Syntax Highlighting · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../advanced/index.html">Advanced</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/deadcode.html">Dead Code Analysis</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/s7.html">S7 Type Checks</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/sourcemap.html">Source Map</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/bundle.html">Bundle</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/watch.html">Watch Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../advanced/syntax-highlighting.html">Syntax Highlighting</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/ci.html">CI</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="syntax-highlighting">Syntax Highlighting</h1>
+<p>Builder directives start with <code>#&gt; </code> which editors treat as comments by default. Here&#39;s how to add custom highlighting for directives in popular editors.</p>
+<h2 id="neovim-treesitter">Neovim (TreeSitter)</h2>
+<p>Create a query file to extend R syntax highlighting:</p>
+<p><strong><code>~/.config/nvim/queries/r/highlights.scm</code></strong></p>
+<pre class="chroma"><code class="language-scheme"><span class="c1">;extends</span>
+
+<span class="p">((</span><span class="nf">comment</span><span class="p">)</span> <span class="nv">@keyword</span><span class="o">.</span><span class="nv">directive</span>
+  <span class="p">(</span><span class="o">#</span><span class="nv">lua-match?</span> <span class="nv">@keyword</span><span class="o">.</span><span class="nv">directive</span> <span class="s">&#34;^#&gt;&#34;</span><span class="p">)</span>
+  <span class="p">(</span><span class="o">#</span><span class="k">set! </span><span class="nv">priority</span> <span class="mi">101</span><span class="p">))</span>
+</code></pre>
+<p>Then add a custom highlight in your config:</p>
+<p><strong><code>init.lua</code></strong></p>
+<pre class="chroma"><code class="language-lua"><span class="n">vim.api</span><span class="p">.</span><span class="n">nvim_set_hl</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">&#34;@keyword.directive.r&#34;</span><span class="p">,</span> <span class="p">{</span> <span class="n">fg</span> <span class="o">=</span> <span class="s2">&#34;#c792ea&#34;</span><span class="p">,</span> <span class="n">bold</span> <span class="o">=</span> <span class="kc">true</span> <span class="p">})</span>
+</code></pre>
+<h2 id="vim-legacy-syntax">Vim (Legacy Syntax)</h2>
+<p>Add to <code>~/.vim/after/syntax/r.vim</code>:</p>
+<pre class="chroma"><code class="language-vim"><span class="nx">syn</span> <span class="nx">match</span> <span class="nx">rBuilderDirective</span> <span class="s2">&#34;^#&gt; .*$&#34;</span>
+<span class="k">hi</span> <span class="nx">def</span> <span class="nx">link</span> <span class="nx">rBuilderDirective</span> <span class="nx">PreProc</span>
+</code></pre>
+<h2 id="emacs-ess">Emacs (ESS)</h2>
+<p>Add to your <code>init.el</code>:</p>
+<pre class="chroma"><code class="language-elisp"><span class="p">(</span><span class="nv">add-hook</span> <span class="ss">&#39;ess-r-mode-hook</span>
+  <span class="p">(</span><span class="nb">lambda</span> <span class="p">()</span>
+    <span class="p">(</span><span class="nv">font-lock-add-keywords</span> <span class="no">nil</span>
+      <span class="o">&#39;</span><span class="p">((</span><span class="s">&#34;^#&gt; .*$&#34;</span> <span class="o">.</span> <span class="nv">font-lock-preprocessor-face</span><span class="p">)))))</span>
+</code></pre>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

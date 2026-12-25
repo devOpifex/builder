@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Depends · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="depends">Depends</h1>
+<p>Check that dev dependencies are installed before building. This is useful for ensuring development tools like testing frameworks, documentation generators, or linting packages are available.</p>
+<h2 id="cli-usage">CLI Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -depends testthat devtools roxygen2
+</code></pre>
+<p>With version requirements:</p>
+<pre class="chroma"><code class="language-bash">builder -depends testthat<span class="o">(</span>&gt;<span class="o">=</span>3.0.0<span class="o">)</span> devtools<span class="o">(</span>&gt;<span class="o">=</span>2.4.0<span class="o">)</span> roxygen2
+</code></pre>
+<h2 id="config-usage">Config Usage</h2>
+<pre class="chroma"><code class="language-ini"><span class="na">depends: testthat devtools roxygen2</span>
+</code></pre>
+<p>With version requirements:</p>
+<pre class="chroma"><code class="language-ini"><span class="na">depends: testthat(&gt;</span><span class="o">=</span><span class="s">3.0.0) devtools(&gt;=2.4.0) roxygen2</span>
+</code></pre>
+<h2 id="behavior">Behavior</h2>
+<ul>
+<li>Checks each package with <code>requireNamespace()</code></li>
+<li>If any package is missing, build fails with an error</li>
+<li>All missing packages are reported before exiting</li>
+<li>Optionally specify version constraint with <code>package(&lt;op&gt;major.minor.patch)</code> format</li>
+<li>Supported operators: <code>&gt;=</code>, <code>&lt;=</code>, <code>==</code>, <code>&gt;</code>, <code>&lt;</code></li>
+<li>If installed version doesn&#39;t satisfy the constraint, build fails with an error</li>
+</ul>
+<h2 id="example">Example</h2>
+<pre class="chroma"><code class="language-bash"><span class="c1"># Check dev dependencies before building</span>
+builder -depends testthat covr lintr
+
+<span class="c1"># With version requirements</span>
+builder -depends testthat<span class="o">(</span>&gt;<span class="o">=</span>3.0.0<span class="o">)</span> covr<span class="o">(</span>&gt;<span class="o">=</span>3.5.0<span class="o">)</span> lintr
+
+<span class="c1"># Combined with other options</span>
+builder -input srcr/ -depends testthat<span class="o">(</span>&gt;<span class="o">=</span>3.0.0<span class="o">)</span> devtools
+</code></pre>
+<p>This is intended for <strong>development dependencies</strong> - packages needed during the build process but not necessarily at runtime.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

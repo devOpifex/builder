@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../getting-started/index.html">Getting Started</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/installation.html">Installation</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/get-started.html">Get Started</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/config.html">Configuration File</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../getting-started/architecture.html">Architecture</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/packages.html">Packages</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="architecture">Architecture</h1>
+<p>Builder assumes you&#39;re building a package
+and simulates R&#39;s lazy loading behavior by performing a two-pass build.
+Understanding this architecture helps you write more predictable preprocessing directives.</p>
+<h2 id="two-pass-system">Two-Pass System</h2>
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│                       FIRST PASS                            │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
+│  │  Collect    │  │    Run      │  │     Validate        │  │
+│  │  #&gt; define &amp;│─▶│ #&gt; preflight│─▶│    #&gt; assert        │  │
+│  │  #&gt; macro   │  │  blocks     │  │                     │  │
+│  └─────────────┘  └─────────────┘  └─────────────────────┘  │
+│                                              │              │
+│                                              ▼              │
+│                              Plugin preprocess hook         │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      SECOND PASS                            │
+│                                                             │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │  #&gt; for / #&gt; endfor expansion (before line processing) │ │
+│  └────────────────────────────────────────────────────────┘ │
+│                             │                               │
+│                             ▼                               │
+│  For each line:                                             │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────────┐   │
+│  │ F-string │─▶│#&gt; include│─▶│  Macro   │─▶│Deconstruct │   │
+│  │ replace  │  │ replace  │  │ replace  │  │  replace   │   │
+│  └──────────┘  └──────────┘  └──────────┘  └────────────┘   │
+│                                                   │         │
+│       ┌───────────────────────────────────────────┘         │
+│       ▼                                                     │
+│  ┌──────────┐  ┌──────────┐  ┌────────────┐  ┌───────────┐  │
+│  │  Const   │─▶│ #&gt; test  │─▶│ Directive  │─▶│Conditional│  │
+│  │ replace  │  │ collect  │  │   filter   │  │   check   │  │
+│  └──────────┘  └──────────┘  └────────────┘  └───────────┘  │
+│                                                   │         │
+│                                                   ▼         │
+│                              Plugin postprocess hook        │
+└─────────────────────────────────────────────────────────────┘
+</code></pre>
+<h2 id="first-pass">First Pass</h2>
+<p>The first pass scans all source files to collect definitions and run preflight checks. No output is written during this pass.</p>
+<h3 id="what-happens">What happens:</h3>
+<ol>
+<li><strong>Macro Collection</strong> - All <code>#&gt; define</code> and <code>#&gt; macro</code> directives are parsed and stored</li>
+<li><strong>Preflight Execution</strong> - <code>#&gt; preflight</code> / <code>#&gt; endflight</code> blocks are evaluated</li>
+<li><strong>Assert Validation</strong> - <code>#&gt; assert</code> directives are checked; build fails if any assertion is false</li>
+<li><strong>Import Processing</strong> - <code>#&gt; import</code> directives are noted (for namespace prefixing)</li>
+<li><strong>Plugin Hook</strong> - The <code>preprocess</code> plugin hook is called on each file&#39;s content</li>
+</ol>
+<h2 id="second-pass">Second Pass</h2>
+<p>The second pass processes each line through a series of replacements and writes the final output.</p>
+<h3 id="loop-expansion">Loop Expansion</h3>
+<p>Before line-by-line processing, <code>#&gt; for</code> / <code>#&gt; endfor</code> blocks are collected and expanded into repeated code. The loop variable uses <code>..variable..</code> syntax for substitution.</p>
+<h3 id="replacement-order">Replacement Order</h3>
+<p>Each line is processed through these transformations in order:</p>
+<ol>
+<li><strong>F-strings</strong>: <code>..FMT(&#34;{x}&#34;)</code> → <code>sprintf(&#39;%s&#39;, x)</code></li>
+<li><strong>#&gt; include:</strong>: <code>#&gt; include:READ file.sql q</code> → <code>q &lt;- c(...)</code></li>
+<li><strong>Macro expansion</strong>: <code>MY_MACRO(x)</code> → expanded code</li>
+<li><strong>Deconstruction</strong>: <code>.[a, b] &lt;- fn()</code> → indexed assignments</li>
+<li><strong>Constants</strong>: <code>x -&lt; 1</code> → <code>x &lt;- 1</code>, then <code>lockBinding(...)</code> on its own line</li>
+</ol>
+<p>After replacements, the line goes through:</p>
+<ul>
+<li><strong>Conditional compilation</strong> - <code>#&gt; ifdef</code>, <code>#&gt; ifndef</code>, <code>#&gt; if</code>, <code>#&gt; elif</code>, <code>#&gt; else</code>, <code>#&gt; endif</code></li>
+<li><strong>Test collection</strong> - <code>#&gt; test</code> blocks are extracted</li>
+<li><strong>Error checking</strong> - <code>#&gt; error</code> directives halt compilation</li>
+</ul>
+<h2 id="why-order-matters">Why Order Matters</h2>
+<p>The replacement order has important implications:</p>
+<h3 id="f-strings-first">F-strings First</h3>
+<p>F-strings are processed before macros, so you can use macro-defined values inside f-strings:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; define VERSION 2.0.0</span>
+
+<span class="nf">print</span><span class="p">(</span><span class="nf">..FMT</span><span class="p">(</span><span class="s">&#34;Version: {VERSION}&#34;</span><span class="p">))</span>  <span class="c1"># VERSION expanded after f-string processing</span>
+</code></pre>
+<h3 id="constants-last">Constants Last</h3>
+<p>The constant operator <code>-&lt;</code> is processed after all other transformations, ensuring the final value is locked:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; define DEFAULT 42</span>
+<span class="n">x</span> <span class="o">-&lt;</span> <span class="n">DEFAULT</span>
+<span class="c1"># First: DEFAULT → 42</span>
+<span class="c1"># Then:  x &lt;- 42</span>
+<span class="c1">#        lockBinding(&#34;x&#34;, environment());</span>
+</code></pre>
+<h2 id="built-in-definitions">Built-in Definitions</h2>
+<p>These definitions are automatically available and updated during processing:</p>
+<ul>
+<li><code>..FILE..</code>: Current source file path <em>(per file)</em></li>
+<li><code>..LINE..</code>: Current line number <em>(per line)</em></li>
+<li><code>..OS..</code>: Operating system name <em>(once at start)</em></li>
+<li><code>..DATE..</code>: Build date (YYYY-MM-DD) <em>(once at start)</em></li>
+<li><code>..TIME..</code>: Build time (HH:MM:SS) <em>(once at start)</em></li>
+<li><code>..COUNTER..</code>: Auto-incrementing integer <em>(per occurrence)</em></li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

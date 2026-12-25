@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Include · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../directives/index.html">Directives</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/macros.html">Macros</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../directives/include.html">Include</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/headers.html">Header Files (.rh)</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/import.html">Import</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="include">Include</h1>
+<p>The <code>#&gt; include</code> directive allows you to read external files at build time and embed their contents directly into your R code as variables. This enables you to keep SQL queries, data files, templates, and other content in separate files while embedding them at build time.</p>
+<h2 id="advantages">Advantages</h2>
+<ul>
+<li><strong>Separation of concerns:</strong> Keep SQL queries, templates, and other content in separate files while still embedding them in your code at build time.</li>
+<li><strong>Build-time processing:</strong> File contents are read and processed during preprocessing, not at runtime, eliminating file I/O overhead.</li>
+<li><strong>Type safety:</strong> File contents are converted to R objects at build time, catching errors early.</li>
+<li><strong>Built-in support:</strong> Common file types are supported out of the box with no configuration needed.</li>
+</ul>
+<h2 id="syntax">Syntax</h2>
+<pre><code>#&gt; include:TYPE file_path variable_name
+</code></pre>
+<p>The directive consists of three space-separated parts:</p>
+<ul>
+<li><code>TYPE</code> - The file type (e.g., <code>txt</code>, <code>csv</code>, <code>json</code>) which determines how the file is read</li>
+<li><code>file_path</code> - The path to the file to include</li>
+<li><code>variable_name</code> - The R variable name that will be assigned the result</li>
+</ul>
+<h2 id="built-in-readers">Built-in Readers</h2>
+<p>Builder includes readers for common file types:</p>
+<ul>
+<li><code>txt</code>: <code>readLines</code></li>
+<li><code>sql</code>: <code>readLines</code></li>
+<li><code>csv</code>: <code>read.csv</code></li>
+<li><code>tsv</code>: <code>read.delim</code></li>
+<li><code>rds</code>: <code>readRDS</code></li>
+<li><code>json</code>: <code>jsonlite::fromJSON</code></li>
+<li><code>yml</code>: <code>yaml::read_yaml</code></li>
+<li><code>yaml</code>: <code>yaml::read_yaml</code></li>
+<li><code>xml</code>: <code>xml2::read_xml</code></li>
+<li><code>xlsx</code>: <code>readxl::read_excel</code></li>
+<li><code>parquet</code>: <code>arrow::read_parquet</code></li>
+<li><code>fst</code>: <code>fst::read_fst</code></li>
+<li><code>base64</code>: <code>base64enc::base64encode</code></li>
+</ul>
+<h2 id="basic-examples">Basic Examples</h2>
+<h3 id="reading-sql-files">Reading SQL Files</h3>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; include:sql queries/users.sql user_query</span>
+</code></pre>
+<p><strong>Expands to:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">user_query</span> <span class="o">&lt;-</span> <span class="nf">c</span><span class="p">(</span><span class="s">&#34;SELECT * FROM users&#34;</span><span class="p">,</span> <span class="s">&#34;WHERE active = 1&#34;</span><span class="p">)</span>
+</code></pre>
+<h3 id="reading-csv-data">Reading CSV Data</h3>
+<p>Embed small lookup tables or static data directly in your code:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; include:csv data/lookup_table.csv lookup_data</span>
+</code></pre>
+<p><strong>Expands to:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">lookup_data</span> <span class="o">&lt;-</span> <span class="nf">structure</span><span class="p">(</span><span class="nf">list</span><span class="p">(</span><span class="n">id</span> <span class="o">=</span> <span class="m">1</span><span class="o">:</span><span class="m">3</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="nf">c</span><span class="p">(</span><span class="s">&#34;a&#34;</span><span class="p">,</span> <span class="s">&#34;b&#34;</span><span class="p">,</span> <span class="s">&#34;c&#34;</span><span class="p">)),</span> <span class="n">class</span> <span class="o">=</span> <span class="s">&#34;data.frame&#34;</span><span class="p">,</span> <span class="n">row.names</span> <span class="o">=</span> <span class="nf">c</span><span class="p">(</span><span class="kc">NA</span><span class="p">,</span> <span class="m">-3L</span><span class="p">))</span>
+</code></pre>
+<h3 id="reading-json-configuration">Reading JSON Configuration</h3>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; include:json config/settings.json app_config</span>
+</code></pre>
+<h3 id="embedding-binary-files-as-base64">Embedding Binary Files as Base64</h3>
+<p>Embed images or other binary files as base64-encoded strings:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; include:base64 assets/logo.png logo_data</span>
+</code></pre>
+<p><strong>Expands to:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">logo_data</span> <span class="o">&lt;-</span> <span class="s">&#34;iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ...&#34;</span>
+</code></pre>
+<p>This is useful for embedding small assets directly in your R code without external file dependencies at runtime.</p>
+<h2 id="custom-readers">Custom Readers</h2>
+<p>You can define custom readers for new file types or override the defaults using the <code>-reader</code> CLI argument or <code>reader:</code> config option.</p>
+<h3 id="via-cli">Via CLI</h3>
+<pre class="chroma"><code class="language-bash">builder -reader tsv <span class="s1">&#39;\(x) read.delim(x, sep=&#34;\t&#34;, header=FALSE)&#39;</span>
+</code></pre>
+<h3 id="via-config-file">Via Config File</h3>
+<pre class="chroma"><code class="language-ini"><span class="na">reader: tsv \(x) read.delim(x, sep</span><span class="o">=</span><span class="s">&#34;\t&#34;, header=FALSE)</span>
+<span class="na">reader: myformat \(x) mypackage::read_myformat(x)</span>
+</code></pre>
+<h3 id="custom-reader-format">Custom Reader Format</h3>
+<p>The reader function must accept a single argument (the file path). You can use:</p>
+<ul>
+<li>Simple function names: <code>readLines</code>, <code>read.csv</code></li>
+<li>Namespaced functions: <code>jsonlite::fromJSON</code></li>
+<li>Lambda functions: <code>\(x) read.csv(x, header=FALSE)</code></li>
+</ul>
+<p>When you override a built-in reader, a warning is displayed:</p>
+<pre><code>[WARNING] Overriding reader for &#39;tsv&#39;
+</code></pre>
+<h2 id="how-it-works">How It Works</h2>
+<p>When the preprocessor encounters an <code>#&gt; include</code> directive:</p>
+<ol>
+<li>It parses the file type, file path, and variable name</li>
+<li>It looks up the reader function for that file type</li>
+<li>It constructs an R expression: <code>reader_function(&#39;file_path&#39;)</code></li>
+<li>It captures the result using <code>dput()</code> and <code>capture.output()</code></li>
+<li>It generates an assignment: <code>variable_name &lt;- &lt;result&gt;</code></li>
+</ol>
+<p>This happens at build time, so the final R code contains no file reading operations—just the embedded data.</p>
+<h2 id="extending-via-plugins">Extending via Plugins</h2>
+<p>For more complex include handling, you can use a <a href="../build/plugins.html">plugin</a> that implements the <code>include</code> hook. This allows you to intercept and transform <code>#&gt; include</code> directives with custom logic.</p>
+<pre class="chroma"><code class="language-r"><span class="n">plugin</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">input</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">list</span><span class="p">(</span>
+    <span class="n">include</span> <span class="o">=</span> <span class="kr">function</span><span class="p">(</span><span class="n">type</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">object</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span> <span class="p">{</span>
+      <span class="c1"># type = file type (e.g., &#34;csv&#34;)</span>
+      <span class="c1"># path = file path to include</span>
+      <span class="c1"># object = variable name for result</span>
+      <span class="c1"># file = source file being processed</span>
+      
+      <span class="c1"># Return NULL to use default processing</span>
+      <span class="c1"># Or return a replacement line</span>
+      <span class="kc">NULL</span>
+    <span class="p">}</span>
+  <span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<p>See <a href="../build/plugins.html">Plugins</a> for more details.</p>
+<h2 id="important-notes">Important Notes</h2>
+<ul>
+<li>File paths are relative to the build directory or can be absolute paths</li>
+<li>The result is captured using R&#39;s <code>dput()</code> function, which converts R objects to their code representation</li>
+<li>File reading happens at build time, not runtime, so files must exist when running the builder</li>
+<li>Changes to included files require rebuilding to be reflected in the output</li>
+<li>For readers that require external packages (json, yaml, etc.), ensure the package is installed</li>
+<li>Variable names should follow R naming conventions</li>
+</ul>
+<h2 id="processing-pipeline">Processing Pipeline</h2>
+<p>The <code>#&gt; include</code> directive is processed in the second pass, after macro definitions are collected but before macro expansion.</p>
+<ol>
+<li>First pass: All <code>#&gt; define</code> constants and <code>#&gt; macro</code> definitions are collected</li>
+<li>Second pass: <code>#&gt; include</code> directives are processed, then macros are expanded</li>
+<li>The result is pure R code with all preprocessing directives removed</li>
+</ol>
+<p>See <a href="../getting-started/architecture.html">Architecture</a> for the complete processing pipeline.</p>
+<h2 id="common-use-cases">Common Use Cases</h2>
+<ul>
+<li><strong>SQL Queries:</strong> Keep SQL in <code>.sql</code> files with proper syntax highlighting and embed them in R packages</li>
+<li><strong>Configuration:</strong> Store configuration in JSON, YAML, or other formats and embed at build time</li>
+<li><strong>Static Data:</strong> Include small reference datasets or lookup tables directly in code</li>
+<li><strong>Templates:</strong> Store HTML, Markdown, or text templates externally and include them for string generation</li>
+<li><strong>Constants:</strong> Define large constant structures in separate files for better organization</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

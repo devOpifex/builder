@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Header Files (.rh) · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../directives/index.html">Directives</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/macros.html">Macros</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/include.html">Include</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../directives/headers.html">Header Files (.rh)</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/import.html">Import</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="header-files-rh">Header Files (.rh)</h1>
+<p>Header files (<code>.rh</code>) are preprocessor-only files used to share macros, constants, and build-time checks across your project. Unlike <code>.R</code> files, headers should not contain R code intended for runtime execution.</p>
+<h2 id="purpose">Purpose</h2>
+<ul>
+<li>Share macro definitions across multiple source files</li>
+<li>Define constants used throughout your project</li>
+<li>Centralize preflight checks that validate your build environment</li>
+<li>Keep preprocessor logic separate from application code</li>
+</ul>
+<h2 id="what-headers-should-contain">What Headers Should Contain</h2>
+<p>Headers are meant for <strong>preprocessor directives only</strong>:</p>
+<ul>
+<li><code>#&gt; define NAME value</code>: Constants</li>
+<li><code>#&gt; macro</code> / <code>#&gt; endmacro</code>: Macro definitions</li>
+<li><code>#&gt; preflight</code> / <code>#&gt; endflight</code>: Build-time validation</li>
+<li><code>#&gt; ifdef</code> / <code>#&gt; ifndef</code> / <code>#&gt; if</code> / <code>#&gt; endif</code> / <code>#&gt; elif</code>: Conditional compilation</li>
+<li><code>#&gt; import</code>: Nested header imports</li>
+</ul>
+<h2 id="what-headers-should-not-contain">What Headers Should NOT Contain</h2>
+<p>Headers should <strong>not</strong> contain regular R code:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># BAD: This belongs in a .R file, not a header</span>
+<span class="n">my_function</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">x</span> <span class="o">+</span> <span class="m">1</span>
+<span class="p">}</span>
+
+<span class="n">data</span> <span class="o">&lt;-</span> <span class="nf">read.csv</span><span class="p">(</span><span class="s">&#34;file.csv&#34;</span><span class="p">)</span>
+</code></pre>
+<p>The rationale: <code>.rh</code> files are processed by the preprocessor to extract definitions. Any R code outside of <code>#&gt; preflight</code> blocks would be silently ignored or cause unexpected behavior. Keep runtime code in <code>.R</code> files.</p>
+<p>The one exception is <code>#&gt; preflight</code> blocks, which contain R code that runs <strong>at build time</strong> to validate your environment:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; preflight</span>
+<span class="kr">if</span> <span class="p">(</span><span class="o">!</span><span class="nf">requireNamespace</span><span class="p">(</span><span class="s">&#34;rlang&#34;</span><span class="p">,</span> <span class="n">quietly</span> <span class="o">=</span> <span class="kc">TRUE</span><span class="p">))</span> <span class="p">{</span>
+  <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;rlang is required to build this project&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endflight</span>
+</code></pre>
+<h2 id="example-header">Example Header</h2>
+<p>A typical header file might look like:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># config.rh - Project-wide configuration</span>
+
+<span class="c1"># Version info</span>
+<span class="c1">#&gt; define VERSION &#34;1.2.0&#34;</span>
+<span class="c1">#&gt; define VERSION_MAJOR 1</span>
+<span class="c1">#&gt; define VERSION_MINOR 2</span>
+
+<span class="c1"># Feature flags</span>
+<span class="c1">#&gt; define ENABLE_LOGGING</span>
+<span class="c1">#&gt; define MAX_RETRIES 3</span>
+
+<span class="c1"># Validate build environment</span>
+<span class="c1">#&gt; preflight</span>
+<span class="kr">if</span> <span class="p">(</span><span class="nf">getRversion</span><span class="p">()</span> <span class="o">&lt;</span> <span class="s">&#34;4.0.0&#34;</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;R &gt;= 4.0.0 is required&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endflight</span>
+
+<span class="c1"># Utility macros</span>
+<span class="c1">#&gt; macro</span>
+<span class="n">LOG</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">message</span><span class="p">(</span><span class="nf">paste0</span><span class="p">(</span><span class="s">&#34;[&#34;</span><span class="p">,</span> <span class="nf">Sys.time</span><span class="p">(),</span> <span class="s">&#34;] &#34;</span><span class="p">,</span> <span class="n">.msg</span><span class="p">))</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+
+<span class="c1">#&gt; macro</span>
+<span class="n">ASSERT</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">cond</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kr">if</span> <span class="p">(</span><span class="o">!</span><span class="n">.cond</span><span class="p">)</span> <span class="nf">stop</span><span class="p">(</span><span class="n">.msg</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+</code></pre>
+<h2 id="importing-headers">Importing Headers</h2>
+<p>Use <code>#&gt; import</code> in your <code>.R</code> files or pass headers via the <code>-import</code> CLI flag. See <a href="../directives/import.html">Import</a> for details on local imports, package imports, and nested imports.</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import config.rh</span>
+
+<span class="nf">LOG</span><span class="p">(</span><span class="s">&#34;Application starting, version &#34;</span> <span class="o">%+%</span> <span class="n">VERSION</span><span class="p">)</span>
+</code></pre>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

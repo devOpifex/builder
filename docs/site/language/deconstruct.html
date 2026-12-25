@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deconstruct · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../language/index.html">Language Features</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../language/fstrings.html">Format Strings</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../language/const.html">Constants</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../language/deconstruct.html">Deconstruct</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="deconstruct">Deconstruct</h1>
+<p>Builder supports destructuring assignment syntax for R, similar to JavaScript and Python.</p>
+<p>Use the <code>.[var1, var2, ...]</code> syntax to extract multiple values from a list:</p>
+<pre class="chroma"><code class="language-r"><span class="n">.[x</span><span class="p">,</span> <span class="n">my_var]</span> <span class="o">&lt;-</span> <span class="nf">call</span><span class="p">()</span>
+</code></pre>
+<p>That will produce:</p>
+<pre class="chroma"><code class="language-r"><span class="n">.destructure_tmp_</span> <span class="o">&lt;-</span> <span class="nf">call</span><span class="p">()</span>
+<span class="n">x</span> <span class="o">&lt;-</span> <span class="n">.destructure_tmp_[[1]]</span>
+<span class="n">my_var</span> <span class="o">&lt;-</span> <span class="n">.destructure_tmp_[[2]]</span>
+</code></pre>
+<p>The expression on the right-hand side is evaluated once and stored in a hidden temporary variable (<code>.destructure_tmp_</code>). Each variable is then assigned from the corresponding index of that temporary. This ensures:</p>
+<ul>
+<li>Side effects only occur once</li>
+<li>Expensive computations aren&#39;t repeated</li>
+<li>Consistent behavior with functions that return different values on each call</li>
+</ul>
+<p>Variables are assigned in order using list accessor <code>[[1]]</code>, <code>[[2]]</code>, etc. This makes it convenient to work with functions that return multiple values in a list.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

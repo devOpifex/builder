@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dead Code Analysis · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../advanced/index.html">Advanced</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../advanced/deadcode.html">Dead Code Analysis</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/s7.html">S7 Type Checks</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/sourcemap.html">Source Map</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/bundle.html">Bundle</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/watch.html">Watch Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/syntax-highlighting.html">Syntax Highlighting</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/ci.html">CI</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="dead-code-analysis">Dead Code Analysis</h1>
+<p>Builder can detect unused variables and functions in your R package with the <code>-deadcode</code> flag. This helps identify code that may be safe to remove or indicates potential bugs.</p>
+<p>⚠️ Warning: this feature is vibe-coded to some extent and static analysis of R code is
+notoriously difficult given the capabilities of the language, these are the reasons this
+feature is not enabled by default. False positive may be reported.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -deadcode
+</code></pre>
+<p>When enabled, Builder performs a two-pass analysis after preprocessing:</p>
+<ol>
+<li><strong>Pass 1</strong>: Collects all variable and function declarations across all files</li>
+<li><strong>Pass 2</strong>: Marks variables and functions as used when they are referenced</li>
+</ol>
+<p>After both passes, any declarations that were never referenced are reported as warnings.</p>
+<h2 id="example">Example</h2>
+<p><strong>Input files:</strong></p>
+<pre class="chroma"><code class="language-r"><span class="c1"># srcr/utils.R</span>
+<span class="n">helper_used</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">x</span> <span class="o">+</span> <span class="m">1</span>
+<span class="p">}</span>
+
+<span class="n">helper_unused</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">{</span>
+  <span class="n">x</span> <span class="o">*</span> <span class="m">2</span>
+<span class="p">}</span>
+</code></pre>
+<pre class="chroma"><code class="language-r"><span class="c1"># srcr/main.R</span>
+<span class="n">result</span> <span class="o">&lt;-</span> <span class="nf">helper_used</span><span class="p">(</span><span class="m">5</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</code></pre>
+<p><strong>Command:</strong></p>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -deadcode
+</code></pre>
+<p><strong>Output:</strong></p>
+<pre><code>[INFO] Running dead code analysis...
+[WARNING] Unused function &#39;helper_unused&#39; at line 2 in R/utils.R
+[WARNING] Found 1 unused variable(s)/function(s)
+</code></pre>
+<h2 id="cross-file-detection">Cross-File Detection</h2>
+<p>The analysis works across all files in your package. A function defined in one file and used in another will be correctly identified as used:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># File A: defines foo()</span>
+<span class="n">foo</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span> <span class="m">42</span> <span class="p">}</span>
+
+<span class="c1"># File B: uses foo()</span>
+<span class="n">x</span> <span class="o">&lt;-</span> <span class="nf">foo</span><span class="p">()</span>
+</code></pre>
+<p>In this case, <code>foo</code> is not flagged because it&#39;s used in File B.</p>
+<h2 id="nested-scopes">Nested Scopes</h2>
+<p>Builder respects R&#39;s lexical scoping rules. Variables in nested functions can reference outer scopes:</p>
+<pre class="chroma"><code class="language-r"><span class="n">outer</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="n">helper</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">{</span> <span class="n">x</span> <span class="o">+</span> <span class="m">1</span> <span class="p">}</span>  <span class="c1"># Used below</span>
+  <span class="n">unused</span> <span class="o">&lt;-</span> <span class="m">42</span>                      <span class="c1"># Flagged as unused</span>
+  
+  <span class="nf">helper</span><span class="p">(</span><span class="m">10</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<h2 id="exclusions">Exclusions</h2>
+<p>Certain names are automatically excluded from dead code detection:</p>
+<ul>
+<li>Names starting with <code>.</code> (e.g., <code>.onLoad</code>, <code>.data</code>)</li>
+<li>R special functions: <code>.onLoad</code>, <code>.onUnload</code>, <code>.onAttach</code>, <code>.onDetach</code>, <code>.Last.lib</code>, <code>.First.lib</code></li>
+</ul>
+<p>These are typically package lifecycle functions or internal variables that may not have explicit callers in user code.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li><strong>Exported functions</strong>: Currently does not check NAMESPACE exports. Exported functions that are only called externally will be flagged. Consider these warnings as informational.</li>
+<li><strong>Dynamic calls</strong>: Uses of <code>do.call()</code>, <code>get()</code>, or other dynamic dispatch mechanisms cannot be tracked statically.</li>
+<li><strong>S3/S4 methods</strong>: Method dispatch may cause false positives for methods that are called indirectly.</li>
+</ul>
+<h2 id="best-practices">Best Practices</h2>
+<ul>
+<li>Run dead code analysis periodically during development</li>
+<li>Review warnings carefully before removing code</li>
+<li>Use exclusion patterns (names starting with <code>.</code>) for intentionally unused internal variables</li>
+<li>Exported public API functions may appear unused - verify against NAMESPACE before removing</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

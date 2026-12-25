@@ -36,10 +36,12 @@ char *replace_const(char *line)
     }
   }
 
-  char *nl = (char *)malloc(strlen(line) + strlen(";lockBinding(\"") + strlen(lhs) + strlen("\", environment());") + 1);
+  char *nl = (char *)malloc(strlen(line) + strlen("\nlockBinding(\"") + strlen(lhs) + strlen("\", environment());") + 1);
   strcpy(nl, line);
-  strcat(nl, ";lockBinding(\"");
-  strcat(nl, lhs);
+  strcat(nl, "\nlockBinding(\"");
+  char *name = lhs;
+  while(isspace(*name)) name++;
+  strcat(nl, name);
   strcat(nl, "\", environment());");
   free(lhs);
 

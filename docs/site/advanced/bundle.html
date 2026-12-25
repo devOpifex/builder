@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bundle · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../advanced/index.html">Advanced</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/deadcode.html">Dead Code Analysis</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/s7.html">S7 Type Checks</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/sourcemap.html">Source Map</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../advanced/bundle.html">Bundle</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/watch.html">Watch Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/syntax-highlighting.html">Syntax Highlighting</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/ci.html">CI</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="bundle">Bundle</h1>
+<p>Bundle all output files into a single file instead of writing individual files.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -bundle output.R
+</code></pre>
+<ul>
+<li><code>-bundle &lt;file&gt;</code> - All processed content is concatenated into a single file</li>
+</ul>
+<h2 id="configuration">Configuration</h2>
+<pre class="chroma"><code class="language-ini"><span class="na">bundle: output.R</span>
+</code></pre>
+<h2 id="example-single-file-package">Example: Single-file Package</h2>
+<p>Bundle all R files for distribution as a single script:</p>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -bundle R/package.R
+</code></pre>
+<p>All processed files from <code>srcr/</code> are combined into <code>R/package.R</code>. Individual files are not written to the output directory.</p>
+<h2 id="with-prependappend">With Prepend/Append</h2>
+<p>When using <code>-bundle</code> with <code>-prepend</code> or <code>-append</code>, the prepend/append content is applied to once to the output file.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

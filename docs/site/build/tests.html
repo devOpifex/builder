@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tests · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="tests">Tests</h1>
+<p>Builder automatically generates testthat test files from inline <code>#&gt; test</code> blocks in your R source code. This allows you to keep tests close to the code they&#39;re testing while maintaining a clean separation in the output.</p>
+<h2 id="how-it-works">How It Works</h2>
+<p>When Builder processes your source files, it:</p>
+<ul>
+<li>Detects <code>#&gt; test</code> blocks in your source code</li>
+<li>Extracts the test description and test expressions</li>
+<li>Generates testthat test files in <code>tests/testthat/</code></li>
+<li>Automatically creates the directory structure if needed</li>
+</ul>
+<h2 id="syntax">Syntax</h2>
+<p>Test blocks are defined using <code>#&gt; test</code> and <code>#&gt; endtest</code> directives:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; test Description of what you&#39;re testing</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">my_function</span><span class="p">(),</span> <span class="n">expected_value</span><span class="p">)</span>
+<span class="nf">expect_true</span><span class="p">(</span><span class="n">some_condition</span><span class="p">)</span>
+<span class="c1">#&gt; endtest</span>
+</code></pre>
+<p><strong>Important notes:</strong></p>
+<ul>
+<li>The description comes on the same line as <code>#&gt; test</code></li>
+<li>Test expressions are written as normal R code (no <code>#&gt; </code> prefix needed)</li>
+<li>Empty test blocks (no expressions) are skipped with a warning</li>
+</ul>
+<h2 id="file-naming-convention">File Naming Convention</h2>
+<p>Generated test files follow this pattern:</p>
+<pre><code>tests/testthat/test-builder-&lt;filename&gt;
+</code></pre>
+<p><strong>Examples:</strong></p>
+<ul>
+<li><code>srcr/main.R</code> → <code>tests/testthat/test-builder-main.R</code></li>
+<li><code>srcr/sub/utils.R</code> → <code>tests/testthat/test-builder-sub-utils.R</code></li>
+</ul>
+<p>Subdirectory paths are flattened using hyphens to keep all test files in a single directory.</p>
+<h2 id="example">Example</h2>
+<p><strong>Input file (srcr/main.R):</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">foo</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="kr">return</span><span class="p">(</span><span class="m">1</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">#&gt; test That it returns one!</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">foo</span><span class="p">(),</span> <span class="m">1</span><span class="p">)</span>
+<span class="nf">expect_type</span><span class="p">(</span><span class="nf">foo</span><span class="p">(),</span> <span class="s">&#34;double&#34;</span><span class="p">)</span>
+<span class="c1">#&gt; endtest</span>
+</code></pre>
+<p><strong>Command:</strong></p>
+<pre class="chroma"><code class="language-bash">./builder -input srcr -output R
+</code></pre>
+<p><strong>Generated test file (tests/testthat/test-builder-main.R):</strong></p>
+<pre class="chroma"><code class="language-r"><span class="nf">test_that</span><span class="p">(</span><span class="s">&#34;That it returns one!&#34;</span><span class="p">,</span> <span class="p">{</span>
+  <span class="nf">expect_equal</span><span class="p">(</span><span class="nf">foo</span><span class="p">(),</span> <span class="m">1</span><span class="p">)</span>
+  <span class="nf">expect_type</span><span class="p">(</span><span class="nf">foo</span><span class="p">(),</span> <span class="s">&#34;double&#34;</span><span class="p">)</span>
+<span class="p">})</span>
+</code></pre>
+<h2 id="multiple-tests">Multiple Tests</h2>
+<p>You can have multiple test blocks in a single source file:</p>
+<pre class="chroma"><code class="language-r"><span class="n">add</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kr">return</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">#&gt; test Addition works correctly</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">add</span><span class="p">(</span><span class="m">2</span><span class="p">,</span> <span class="m">3</span><span class="p">),</span> <span class="m">5</span><span class="p">)</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">add</span><span class="p">(</span><span class="m">-1</span><span class="p">,</span> <span class="m">1</span><span class="p">),</span> <span class="m">0</span><span class="p">)</span>
+<span class="c1">#&gt; endtest</span>
+
+<span class="n">multiply</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kr">return</span><span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="n">b</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="c1">#&gt; test Multiplication works correctly</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">multiply</span><span class="p">(</span><span class="m">2</span><span class="p">,</span> <span class="m">3</span><span class="p">),</span> <span class="m">6</span><span class="p">)</span>
+<span class="nf">expect_equal</span><span class="p">(</span><span class="nf">multiply</span><span class="p">(</span><span class="m">0</span><span class="p">,</span> <span class="m">5</span><span class="p">),</span> <span class="m">0</span><span class="p">)</span>
+<span class="c1">#&gt; endtest</span>
+</code></pre>
+<p>All tests from the same source file are collected into a single test file with multiple <code>test_that()</code> blocks.</p>
+<h2 id="cleaning-test-files">Cleaning Test Files</h2>
+<p>When Builder cleans the output directory (default behavior), it also automatically removes the corresponding test files. This ensures a fresh build each time.</p>
+<pre class="chroma"><code class="language-bash"><span class="c1"># Default: cleans R/ output and tests/testthat/ test files</span>
+./builder -input srcr -output R
+
+<span class="c1"># Skip cleaning with -noclean flag</span>
+./builder -input srcr -output R -noclean
+</code></pre>
+<h2 id="integration-with-testthat">Integration with testthat</h2>
+<p>The generated test files are standard testthat format and can be run using:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># In R console</span>
+<span class="nf">library</span><span class="p">(</span><span class="n">testthat</span><span class="p">)</span>
+<span class="nf">test_dir</span><span class="p">(</span><span class="s">&#34;tests/testthat&#34;</span><span class="p">)</span>
+</code></pre>
+<p>Or with the standard R CMD check workflow for package development.</p>
+<h2 id="best-practices">Best Practices</h2>
+<ul>
+<li><strong>Keep tests close to code</strong> - Write tests right after the functions they test</li>
+<li><strong>Use descriptive names</strong> - Make test descriptions clear and specific</li>
+<li><strong>One concern per test</strong> - Test one specific behavior per test block</li>
+<li><strong>Include edge cases</strong> - Test boundary conditions and error cases</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Test expressions cannot span multiple lines without proper R continuation</li>
+<li>Tests are removed from the processed R output</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

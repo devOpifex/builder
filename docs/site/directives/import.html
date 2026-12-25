@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Import · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../directives/index.html">Directives</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/macros.html">Macros</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/include.html">Include</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../directives/headers.html">Header Files (.rh)</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../directives/import.html">Import</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="import">Import</h1>
+<p>Import <code>.rh</code> header files to share definitions, macros, and preflight checks across your project.</p>
+<h2 id="two-ways-to-import">Two Ways to Import</h2>
+<p>Use <code>#&gt; import</code> in your <code>.R</code> or <code>.rh</code> file:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import macros.rh</span>
+</code></pre>
+<p>Or use the <code>-import</code> CLI flag:</p>
+<pre class="chroma"><code class="language-bash">builder -import macros.rh -input srcr -output R
+</code></pre>
+<h2 id="what-can-rh-files-contain">What Can <code>.rh</code> Files Contain?</h2>
+<p>Header files support all builder directives:</p>
+<ul>
+<li><code>#&gt; define</code> - Constants</li>
+<li><code>#&gt; macro</code> / <code>#&gt; endmacro</code> - Macro definitions</li>
+<li><code>#&gt; preflight</code> / <code>#&gt; endflight</code> - Validation checks (executed during build)</li>
+<li><code>#&gt; ifdef</code> / <code>#&gt; ifndef</code> / <code>#&gt; endif</code> - Conditional compilation</li>
+<li><code>#&gt; import</code> - Nested imports</li>
+</ul>
+<h2 id="local-import">Local Import</h2>
+<p>Import a local <code>.rh</code> file:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import utils.rh</span>
+
+<span class="n">foo</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="nf">LOG</span><span class="p">(</span><span class="s">&#34;hello&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<h2 id="sharing-headers-via-packages">Sharing Headers via Packages</h2>
+<p>You can distribute header files in R packages for reuse across projects.</p>
+<h3 id="package-structure">Package Structure</h3>
+<p>Place <code>.rh</code> files in your package&#39;s <code>inst/</code> directory:</p>
+<pre><code>mypkg/
+├── DESCRIPTION
+├── inst/
+│   └── macros.rh
+└── R/
+    └── ...
+</code></pre>
+<h3 id="importing-from-packages">Importing from Packages</h3>
+<p>Use the <code>pkg::path</code> syntax to import from an installed package:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import mypkg::macros.rh</span>
+</code></pre>
+<p>Builder resolves this to the installed package&#39;s <code>inst/</code> directory (e.g., <code>/path/to/library/mypkg/macros.rh</code>).</p>
+<h3 id="subdirectories">Subdirectories</h3>
+<p>You can organize headers in subdirectories:</p>
+<pre><code>inst/
+├── macros/
+│   ├── logging.rh
+│   └── validation.rh
+└── config.rh
+</code></pre>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import mypkg::macros/logging.rh</span>
+<span class="c1">#&gt; import mypkg::config.rh</span>
+</code></pre>
+<h3 id="usage">Usage</h3>
+<p>Definitions from package imports work the same as local imports:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; import mypkg::macros.rh</span>
+
+<span class="n">foo</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="nf">LOG</span><span class="p">(</span><span class="s">&#34;hello&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<h2 id="nested-imports">Nested Imports</h2>
+<p>Header files can import other headers:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># base.rh</span>
+<span class="c1">#&gt; define VERSION 1.0.0</span>
+</code></pre>
+<pre class="chroma"><code class="language-r"><span class="c1"># utils.rh</span>
+<span class="c1">#&gt; import base.rh</span>
+
+<span class="c1">#&gt; macro</span>
+<span class="n">LOG</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">message</span><span class="p">(</span><span class="nf">paste0</span><span class="p">(</span><span class="s">&#34;[v&#34;</span><span class="p">,</span> <span class="n">VERSION</span><span class="p">,</span> <span class="s">&#34;] &#34;</span><span class="p">,</span> <span class="n">.x</span><span class="p">))</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+</code></pre>
+<h2 id="preflight-in-headers">Preflight in Headers</h2>
+<p>Shared validation checks:</p>
+<pre class="chroma"><code class="language-r"><span class="c1"># checks.rh</span>
+<span class="c1">#&gt; preflight</span>
+<span class="kr">if</span><span class="p">(</span><span class="o">!</span><span class="nf">requireNamespace</span><span class="p">(</span><span class="s">&#34;rlang&#34;</span><span class="p">,</span> <span class="n">quietly</span> <span class="o">=</span> <span class="kc">TRUE</span><span class="p">))</span> <span class="p">{</span>
+  <span class="nf">stop</span><span class="p">(</span><span class="s">&#34;rlang is required&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endflight</span>
+</code></pre>
+<h2 id="processing-order">Processing Order</h2>
+<ol>
+<li>CLI imports are processed first (in order specified)</li>
+<li>Inline <code>#&gt; import</code> directives are processed as encountered</li>
+<li>Duplicate imports are automatically skipped</li>
+<li>All imports are processed before source files</li>
+</ol>
+<h2 id="summary">Summary</h2>
+<ul>
+<li><code>.rh</code> files support all directives (not just macros)</li>
+<li>Local imports: <code>#&gt; import file.rh</code></li>
+<li>Package imports: <code>#&gt; import pkg::file.rh</code> (file at <code>inst/file.rh</code>)</li>
+<li>Nested imports are supported and deduplicated</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

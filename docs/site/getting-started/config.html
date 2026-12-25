@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuration File · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../getting-started/index.html">Getting Started</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/installation.html">Installation</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/get-started.html">Get Started</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../getting-started/config.html">Configuration File</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/architecture.html">Architecture</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/packages.html">Packages</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="configuration-file">Configuration File</h1>
+<p>Instead of passing command-line arguments, you can use a <code>builder.ini</code> file in your project root. Command-line arguments override config file values.</p>
+<h2 id="usage">Usage</h2>
+<p>Create a <code>builder.ini</code> file, you can also call <code>builder -init</code> to create one.</p>
+<pre class="chroma"><code class="language-ini"><span class="na">input: srcr/</span>
+<span class="na">output: R/</span>
+</code></pre>
+<p>Then run builder without arguments:</p>
+<pre class="chroma"><code class="language-bash">builder
+</code></pre>
+<h2 id="options">Options</h2>
+<ul>
+<li><code>input</code> <em>(string, default <code>srcr/</code>)</em>: Input directory</li>
+<li><code>output</code> <em>(string, default <code>R/</code>)</em>: Output directory</li>
+<li><code>prepend</code> <em>(string)</em>: File to prepend to outputs</li>
+<li><code>append</code> <em>(string)</em>: File to append to outputs</li>
+<li><code>bundle</code> <em>(string)</em>: Bundle all outputs into a single file</li>
+<li><code>deadcode</code> <em>(bool, default <code>false</code>)</em>: Enable dead code detection</li>
+<li><code>sourcemap</code> <em>(bool, default <code>false</code>)</em>: Enable source maps</li>
+<li><code>clean</code> <em>(bool, default <code>true</code>)</em>: Clean output before build</li>
+<li><code>watch</code> <em>(bool, default <code>false</code>)</em>: Enable watch mode</li>
+<li><code>plugin</code> <em>(list)</em>: Space-separated plugins</li>
+<li><code>import</code> <em>(list)</em>: Space-separated imports</li>
+<li><code>depends</code> <em>(list)</em>: Space-separated dev dependencies to check</li>
+<li><code>reader</code> <em>(string)</em>: Define custom file type reader (format: <code>type function</code>)</li>
+<li><code>strip</code> <em>(bool, default <code>false</code>)</em>: Strip comments from output (preserves <code>#&#39;</code> special comments)</li>
+</ul>
+<h2 id="full-example">Full Example</h2>
+<pre class="chroma"><code class="language-ini"><span class="c1"># Builder configuration</span>
+<span class="na">input: srcr/</span>
+<span class="na">output: R/</span>
+
+<span class="c1"># File manipulation</span>
+<span class="na">prepend: inst/license.txt</span>
+<span class="na">append: inst/footer.txt</span>
+<span class="na">bundle: R/bundled.R</span>
+
+<span class="c1"># Features</span>
+<span class="na">deadcode: true</span>
+<span class="na">sourcemap: false</span>
+<span class="na">clean: true</span>
+<span class="na">watch: false</span>
+<span class="na">strip: false</span>
+
+<span class="c1"># Plugins and imports (space-separated)</span>
+<span class="na">plugin: mypkg::minify mypkg::lint</span>
+<span class="na">import: inst/types.rh inst/utils.rh</span>
+
+<span class="c1"># Dev dependencies (space-separated R packages)</span>
+<span class="na">depends: testthat devtools roxygen2</span>
+
+<span class="c1"># Custom file readers (one per line)</span>
+<span class="na">reader: tsv \(x) read.delim(x, sep</span><span class="o">=</span><span class="s">&#34;\t&#34;, header=FALSE)</span>
+<span class="na">reader: myformat mypackage::read_myformat</span>
+</code></pre>
+<h2 id="profiles">Profiles</h2>
+<p>You can define named profiles in your config file using <code>[profile: &lt;name&gt;]</code> headers. This lets you maintain multiple configurations (e.g., development vs. production) in a single file.</p>
+<h3 id="common-settings">Common Settings</h3>
+<p>Any settings placed <strong>before</strong> the first <code>[profile: ...]</code> header are common and shared across all profiles. Profile-specific settings override these shared defaults.</p>
+<pre class="chroma"><code class="language-ini"><span class="c1"># Common settings (shared by all profiles)</span>
+<span class="na">input: srcr/</span>
+<span class="na">output: R/</span>
+<span class="na">clean: true</span>
+<span class="na">depends: dplyr</span>
+
+<span class="k">[profile: dev]</span>
+<span class="na">sourcemap: true</span>
+
+<span class="k">[profile: prod]</span>
+<span class="na">sourcemap: false</span>
+<span class="na">strip: true</span>
+</code></pre>
+<p>In this example, both <code>dev</code> and <code>prod</code> inherit <code>input: srcr/</code>, <code>clean: true</code>, and <code>depends: dplyr</code>. The <code>dev</code> profile enables source maps, while <code>prod</code> disables them and strips comments.</p>
+<h3 id="selecting-a-profile">Selecting a Profile</h3>
+<p>Use the <code>-profile</code> flag to select which profile to use:</p>
+<pre class="chroma"><code class="language-bash">builder -profile dev
+builder -profile prod
+</code></pre>
+<p>When your config file contains profiles, the <code>-profile</code> flag is <strong>required</strong>. Running <code>builder</code> without it will produce an error.</p>
+<h3 id="config-without-profiles">Config Without Profiles</h3>
+<p>If your config file has no <code>[profile: ...]</code> headers, it works exactly as before — no <code>-profile</code> flag is needed.</p>
+<h2 id="overriding-with-cli">Overriding with CLI</h2>
+<p>Config values are defaults. CLI arguments take precedence:</p>
+<pre class="chroma"><code class="language-bash"><span class="c1"># Uses config, but overrides input</span>
+builder -input other/
+
+<span class="c1"># Uses config, but disables cleaning</span>
+builder -noclean
+</code></pre>
+<h2 id="comments">Comments</h2>
+<p>Lines starting with <code>#</code> are ignored.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

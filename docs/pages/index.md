@@ -1,17 +1,13 @@
----
-title: Builder
----
-
 # Builder
 
 Pre-processor for R (only works on POSIX systems).
-Visit the [guide](get-started.html) to get started.
+Visit the [guide](0-getting-started/1-get-started.md) to get started.
 
 ```bash
 curl -fsSL https://builder.opifex.org/install.sh | sh
 ```
 
-See [installation](installation.html) for a custom installation.
+See [installation](0-getting-started/0-installation.md) for a custom installation.
 
 ## Usage
 

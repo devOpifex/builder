@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prepend and Append · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="prepend-and-append">Prepend and Append</h1>
+<p>With the <code>-prepend</code> and <code>-append</code> flags, you can specify files to prepend or append to every output file.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -prepend header.txt -append footer.txt
+</code></pre>
+<ul>
+<li><code>-prepend &lt;file&gt;</code> - Content added to the start of every output file</li>
+<li><code>-append &lt;file&gt;</code> - Content added to the end of every output file</li>
+</ul>
+<h2 id="example-license-header">Example: License Header</h2>
+<p>Add a license header to all generated R files:</p>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -prepend LICENSE
+</code></pre>
+<p>The contents of <code>LICENSE</code> will be prepended to every output file in <code>R/</code>.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get Started · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../getting-started/index.html">Getting Started</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/installation.html">Installation</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../getting-started/get-started.html">Get Started</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/config.html">Configuration File</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/architecture.html">Architecture</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../getting-started/packages.html">Packages</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="get-started">Get Started</h1>
+<p>This guide covers the basics of builder: packages, directives, and macros.</p>
+<h2 id="package">Package</h2>
+<p>Builder reads R files from the <code>srcr</code> directory (default) and writes to the <code>R</code> directory (default).</p>
+<pre class="chroma"><code class="language-bash">./builder -input srcr -output R
+</code></pre>
+<p>This allows organising your R package source in <strong>nested directories</strong>:</p>
+<pre class="chroma"><code class="language-bash">srcr
+├── main.R
+└── utils
+    └── helpers.R
+</code></pre>
+<p>Produces:</p>
+<pre class="chroma"><code class="language-bash">R
+├── main.R
+└── utils-helpers.R
+</code></pre>
+<p>Subdirectory paths are flattened with hyphens.</p>
+<h2 id="directives">Directives</h2>
+<p>Builder supports C-like preprocessor directives.</p>
+<blockquote>
+<p><strong>Note:</strong> Lines starting with <code>#&gt; </code> are treated as directives and removed from output.
+R comments (<code># comment</code>) are preserved.</p>
+</blockquote>
+<h3 id="define-constants">Define Constants</h3>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; define VERSION 2</span>
+
+<span class="nf">cat</span><span class="p">(</span><span class="s">&#34;Version:&#34;</span><span class="p">,</span> <span class="n">VERSION</span><span class="p">)</span>
+</code></pre>
+<h3 id="conditional-compilation">Conditional Compilation</h3>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; ifdef DEBUG</span>
+<span class="nf">cat</span><span class="p">(</span><span class="s">&#34;Debug mode\n&#34;</span><span class="p">)</span>
+<span class="c1">#&gt; endif</span>
+</code></pre>
+<p>Which you can build with <code>builder -DDEBUG</code></p>
+<h3 id="command-line-definitions">Command Line Definitions</h3>
+<p>Pass definitions at build time:</p>
+<pre class="chroma"><code class="language-bash">./builder -input srcr -output R -DDEBUG -DVERSION <span class="m">3</span>
+</code></pre>
+<p>Command-line definitions override file-based <code>#&gt; define</code> directives.</p>
+<h2 id="macros">Macros</h2>
+<p>Macros are function-like directives with parameters.</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; macro</span>
+<span class="n">LOG</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">level</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="s">&#34;[&#34;</span><span class="p">,</span> <span class="n">.level</span><span class="p">,</span> <span class="s">&#34;] &#34;</span><span class="p">,</span> <span class="n">.msg</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">,</span> <span class="n">sep</span> <span class="o">=</span> <span class="s">&#34;&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endmacro</span>
+
+<span class="nf">LOG</span><span class="p">(</span><span class="s">&#34;INFO&#34;</span><span class="p">,</span> <span class="s">&#34;Started&#34;</span><span class="p">)</span>
+</code></pre>
+<p>Expands to:</p>
+<pre class="chroma"><code class="language-r"><span class="nf">cat</span><span class="p">(</span><span class="s">&#34;[&#34;</span><span class="p">,</span> <span class="s">&#34;INFO&#34;</span><span class="p">,</span> <span class="s">&#34;] &#34;</span><span class="p">,</span> <span class="s">&#34;Started&#34;</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">,</span> <span class="n">sep</span> <span class="o">=</span> <span class="s">&#34;&#34;</span><span class="p">)</span>
+</code></pre>
+<h3 id="syntax">Syntax</h3>
+<ul>
+<li>Start with <code>#&gt; macro</code> alone on a line (or <code>#&gt; macro local</code> for local scope)</li>
+<li>Use standard R function syntax: <code>NAME &lt;- function(arg1, arg2, ...) { ... }</code></li>
+<li>Use <code>.arg</code> to substitute argument values</li>
+<li>End with <code>#&gt; endmacro</code></li>
+</ul>
+<h2 id="usage">Usage</h2>
+<p>You can configure builder in two ways:</p>
+<h3 id="config-file">Config File</h3>
+<p>Create a <code>builder.ini</code> file in your project root:</p>
+<pre class="chroma"><code class="language-ini"><span class="na">input: srcr/</span>
+<span class="na">output: R/</span>
+</code></pre>
+<p>Then simply run:</p>
+<pre class="chroma"><code class="language-bash">builder
+</code></pre>
+<p>See <a href="../getting-started/config.html">Configuration File</a> for all options.</p>
+<h3 id="build-scripts">Build Scripts</h3>
+<p>Alternatively, place your builder call in a <code>Makefile</code>, <code>build.R</code> or <code>build.sh</code> script:</p>
+<pre class="chroma"><code class="language-r"><span class="c1">#!/usr/bin/env Rscript</span>
+
+<span class="nf">system2</span><span class="p">(</span><span class="s">&#34;builder&#34;</span><span class="p">,</span> <span class="nf">c</span><span class="p">(</span><span class="s">&#34;-input&#34;</span><span class="p">,</span> <span class="s">&#34;srcr&#34;</span><span class="p">,</span> <span class="s">&#34;-output&#34;</span><span class="p">,</span> <span class="s">&#34;R&#34;</span><span class="p">))</span>
+<span class="n">devtools</span><span class="o">::</span><span class="nf">document</span><span class="p">()</span>
+<span class="n">devtools</span><span class="o">::</span><span class="nf">check</span><span class="p">()</span>
+</code></pre>
+<h2 id="previewing-changes">Previewing Changes</h2>
+<p>Use <code>-dry-run</code> to build to a temporary directory without modifying your output. Add <code>-diff</code> to see what changes builder will make:</p>
+<pre class="chroma"><code class="language-bash">builder -dry-run -diff
+</code></pre>
+<p>See <a href="../build/dry-run.html">Dry Run Mode</a> for details.</p>
+<p>See the full documentation for more features.</p>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

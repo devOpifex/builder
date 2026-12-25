@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dry Run Mode · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../build/index.html">Build</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../build/preflight.html">Preflight</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/depends.html">Depends</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../build/dry-run.html">Dry Run Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/plugins.html">Plugins</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/tests.html">Tests</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../build/prepend-append.html">Prepend and Append</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="dry-run-mode">Dry Run Mode</h1>
+<p>Builder can perform a dry run to preview what changes will be made without modifying your actual output directory. This is useful for validating builds, previewing macro expansions, or integrating into CI pipelines.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -dry-run
+builder -dry-run -diff
+</code></pre>
+<h2 id="how-it-works">How It Works</h2>
+<p>When <code>-dry-run</code> is enabled:</p>
+<ol>
+<li>Builder creates a temporary directory (<code>/tmp/dryrun-XXXXXX</code>)</li>
+<li>Performs the full build process, writing output to the temporary directory</li>
+<li>Tests are not written in dry-run mode</li>
+<li>If <code>-diff</code> is specified, shows differences between current output and newly processed files</li>
+<li>Cleans up the temporary directory automatically when finished</li>
+</ol>
+<h2 id="the-diff-flag">The -diff Flag</h2>
+<p>The <code>-diff</code> flag is a companion to <code>-dry-run</code> that shows line-by-line differences between your current output files and the newly processed output. This lets you see exactly what would change in your output directory.</p>
+<pre class="chroma"><code class="language-bash">builder -dry-run -diff
+</code></pre>
+<p>The <code>-diff</code> flag requires <code>-dry-run</code> to be set. Using <code>-diff</code> alone will produce an error:</p>
+<pre><code>[ERROR] -diff requires -dry-run
+</code></pre>
+<h2 id="example">Example</h2>
+<pre class="chroma"><code class="language-bash">$ builder -dry-run -diff
+<span class="o">[</span>INFO<span class="o">]</span> Cleaning: /tmp/dryrun-abc123/ and testthat/
+<span class="o">[</span>INFO<span class="o">]</span> Copying srcr/main.R to /tmp/dryrun-abc123/main.R
+<span class="o">[</span>INFO<span class="o">]</span> Running diff
+--- R/main.R
++++ /tmp/dryrun-abc123/main.R
+3c3
+&lt; cat<span class="o">(</span><span class="s2">&#34;Version:&#34;</span>, 2<span class="o">)</span>
+---
+&gt; cat<span class="o">(</span><span class="s2">&#34;Version:&#34;</span>, 3<span class="o">)</span>
+<span class="o">[</span>SUCCESS<span class="o">]</span> All built!
+</code></pre>
+<p>In this example, the diff shows that the <code>VERSION</code> value would change from <code>2</code> to <code>3</code> in your output.</p>
+<h2 id="options">Options</h2>
+<ul>
+<li><code>-dry-run</code>: Build to temporary directory without modifying output</li>
+<li><code>-diff</code>: Show differences between current output and newly processed output (requires <code>-dry-run</code>)</li>
+</ul>
+<h2 id="use-cases">Use Cases</h2>
+<ul>
+<li><strong>CI validation</strong>: Verify builds complete successfully without side effects</li>
+<li><strong>Preview macro expansions</strong>: See how macros will expand before committing</li>
+<li><strong>Review directive processing</strong>: Check conditional compilation results</li>
+<li><strong>Safe experimentation</strong>: Test build configurations without risk</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>

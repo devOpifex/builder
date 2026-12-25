@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Source Map · Builder</title>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@devOpifex">
+  <meta name="twitter:title" content="builder - R preprocessor">
+  <meta name="twitter:description" content="An R preprocessor for the R programming language">
+  <meta name="twitter:image" content="https://builder.opifex.org/builder.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../syntax.css">
+</head>
+<body class="pb-page">
+  <header class="pb-header">
+    <a class="pb-brand" href="../index.html">Builder</a>
+    <nav class="pb-topnav" aria-label="Sections"><ul class="pb-topnav__list"><li class="pb-topnav__item"><a class="pb-topnav__link" href="../getting-started/index.html">Getting Started</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../directives/index.html">Directives</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../language/index.html">Language Features</a></li><li class="pb-topnav__item"><a class="pb-topnav__link" href="../build/index.html">Build</a></li><li class="pb-topnav__item"><a class="pb-topnav__link is-active" aria-current="true" href="../advanced/index.html">Advanced</a></li></ul></nav>
+    <a class="pb-repo" href="https://github.com/devOpifex/builder">GitHub</a>
+  </header>
+  <div class="pb-layout">
+    <aside class="pb-sidebar"><nav class="pb-nav" aria-label="Pages"><a class="pb-nav__title" href="../advanced/index.html">Advanced</a><ul class="pb-nav__list"><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/deadcode.html">Dead Code Analysis</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/s7.html">S7 Type Checks</a></li><li class="pb-nav__item"><a class="pb-nav__link is-current" aria-current="page" href="../advanced/sourcemap.html">Source Map</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/bundle.html">Bundle</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/watch.html">Watch Mode</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/syntax-highlighting.html">Syntax Highlighting</a></li><li class="pb-nav__item"><a class="pb-nav__link" href="../advanced/ci.html">CI</a></li></ul></nav></aside>
+    <main class="pb-main"><article class="pb-content">
+<h1 id="source-map">Source Map</h1>
+<p>Builder can add line number comments to your output files with the <code>-sourcemap</code> flag. This helps trace errors in processed R files back to their original source line numbers.</p>
+<h2 id="usage">Usage</h2>
+<pre class="chroma"><code class="language-bash">builder -input srcr -output R -sourcemap
+</code></pre>
+<h2 id="how-it-works">How It Works</h2>
+<p>When enabled, Builder appends a <code># filename:N</code> comment to the end of each line, indicating the source file and original line number.</p>
+<h2 id="example">Example</h2>
+<p><strong>Input (srcr/utils.R):</strong></p>
+<pre class="chroma"><code class="language-r"><span class="c1">#&gt; define API_URL &#34;https://api.example.com&#34;</span>
+
+<span class="c1">#&gt; ifdef DEBUG</span>
+<span class="n">log_debug</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="p">{</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="c1">#&gt; endif</span>
+
+<span class="n">fetch_data</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span>
+  <span class="n">url</span> <span class="o">&lt;-</span> <span class="n">API_URL</span>
+  <span class="n">httr</span><span class="o">::</span><span class="nf">GET</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+<p><strong>Output (R/utils.R):</strong></p>
+<pre class="chroma"><code class="language-r"><span class="n">log_debug</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span> <span class="p">{</span> <span class="c1"># srcr/utils.R:4</span>
+  <span class="nf">cat</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span> <span class="s">&#34;\n&#34;</span><span class="p">)</span> <span class="c1"># srcr/utils.R:5</span>
+<span class="p">}</span> <span class="c1"># srcr/utils.R:6</span>
+
+<span class="n">fetch_data</span> <span class="o">&lt;-</span> <span class="kr">function</span><span class="p">()</span> <span class="p">{</span> <span class="c1"># srcr/utils.R:9</span>
+  <span class="n">url</span> <span class="o">&lt;-</span> <span class="s">&#34;https://api.example.com&#34;</span> <span class="c1"># srcr/utils.R:10</span>
+  <span class="n">httr</span><span class="o">::</span><span class="nf">GET</span><span class="p">(</span><span class="n">url</span><span class="p">)</span> <span class="c1"># srcr/utils.R:11</span>
+<span class="p">}</span> <span class="c1"># srcr/utils.R:12</span>
+</code></pre>
+<p>Notice how:</p>
+<ul>
+<li>The <code>#&gt; define</code> and <code>#&gt; ifdef</code>/<code>#&gt; endif</code> directives are removed from output</li>
+<li>Output has only 8 lines, but annotations reference the original source lines (4-6, 9-12)</li>
+<li>Each comment shows the source file and line number (e.g., <code># srcr/utils.R:5</code>)</li>
+</ul>
+<h2 id="skipped-lines">Skipped Lines</h2>
+<p>The following lines do not receive sourcemap comments:</p>
+<ul>
+<li>Empty or whitespace-only lines</li>
+<li>Lines with a comment. A <code>#</code> inside a string does not count</li>
+<li>Lines that end inside a multi-line string, where a comment would become part of its value</li>
+</ul>
+</article></main>
+  </div>
+  <footer class="pb-footer"></footer>
+</body>
+</html>
